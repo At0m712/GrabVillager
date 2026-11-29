@@ -23,14 +23,12 @@ public class GrabVillagerConfigScreen extends Screen {
         int y = 40;
         int spacing = 24;
 
-        // 1. Slider pour la Distance (Max 3.0)
-        ConfigSlider throwSlider = new ConfigSlider(midX - 75, y, 150, 20, Component.translatable("gui.grabvillager.config.throw_distance"), GrabVillagerConfig.throwMultiplier, 0.1, 3.0, false, val -> GrabVillagerConfig.throwMultiplier = val.floatValue());
+        ConfigSlider throwSlider = new ConfigSlider(midX - 75, y, 150, 20, Component.translatable("gui.grabvillager.config.throw_distance"), GrabVillagerConfig.throwMultiplier, 0.1, 3.0, false, val -> GrabVillagerConfig.throwMultiplier = Math.round(val * 10.0) / 10.0f);
         this.addRenderableWidget(Button.builder(Component.literal("-"), b -> throwSlider.setDirectValue(GrabVillagerConfig.throwMultiplier - 0.1)).bounds(midX - 100, y, 20, 20).build());
         this.addRenderableWidget(throwSlider);
         this.addRenderableWidget(Button.builder(Component.literal("+"), b -> throwSlider.setDirectValue(GrabVillagerConfig.throwMultiplier + 0.1)).bounds(midX + 80, y, 20, 20).build());
         y += spacing;
 
-        // 2. Boutons d'options (Outils, Couleur, Orientation)
         btnTools = this.addRenderableWidget(Button.builder(Component.empty(), b -> { GrabVillagerConfig.allowTools = !GrabVillagerConfig.allowTools; updateLabels(); }).bounds(midX - 100, y, 200, 20).build());
         y += spacing;
         btnColor = this.addRenderableWidget(Button.builder(Component.empty(), b -> { GrabVillagerConfig.barColorIndex = (GrabVillagerConfig.barColorIndex + 1) % 4; updateLabels(); }).bounds(midX - 100, y, 200, 20).build());
@@ -38,28 +36,24 @@ public class GrabVillagerConfigScreen extends Screen {
         btnOrient = this.addRenderableWidget(Button.builder(Component.empty(), b -> { GrabVillagerConfig.barVertical = !GrabVillagerConfig.barVertical; updateLabels(); }).bounds(midX - 100, y, 200, 20).build());
         y += spacing;
 
-        // 3. Slider pour la Taille (Max 1.0)
-        ConfigSlider sizeSlider = new ConfigSlider(midX - 75, y, 150, 20, Component.translatable("gui.grabvillager.config.bar_size"), GrabVillagerConfig.barSize, 0.1, 1.0, false, val -> GrabVillagerConfig.barSize = val.floatValue());
+        ConfigSlider sizeSlider = new ConfigSlider(midX - 75, y, 150, 20, Component.translatable("gui.grabvillager.config.bar_size"), GrabVillagerConfig.barSize, 0.1, 1.0, false, val -> GrabVillagerConfig.barSize = Math.round(val * 10.0) / 10.0f);
         this.addRenderableWidget(Button.builder(Component.literal("-"), b -> sizeSlider.setDirectValue(GrabVillagerConfig.barSize - 0.1)).bounds(midX - 100, y, 20, 20).build());
         this.addRenderableWidget(sizeSlider);
         this.addRenderableWidget(Button.builder(Component.literal("+"), b -> sizeSlider.setDirectValue(GrabVillagerConfig.barSize + 0.1)).bounds(midX + 80, y, 20, 20).build());
         y += spacing;
 
-        // 4. Slider pour la Position X (Offset)
-        ConfigSlider xSlider = new ConfigSlider(midX - 75, y, 150, 20, Component.translatable("gui.grabvillager.config.bar_offset_x"), GrabVillagerConfig.barOffsetX, -1000, 1000, true, val -> GrabVillagerConfig.barOffsetX = val.intValue());
+        ConfigSlider xSlider = new ConfigSlider(midX - 75, y, 150, 20, Component.translatable("gui.grabvillager.config.bar_offset_x"), GrabVillagerConfig.barOffsetX, -1000, 1000, true, val -> GrabVillagerConfig.barOffsetX = (int) Math.round(val));
         this.addRenderableWidget(Button.builder(Component.literal("<"), b -> xSlider.setDirectValue(GrabVillagerConfig.barOffsetX - 10)).bounds(midX - 100, y, 20, 20).build());
         this.addRenderableWidget(xSlider);
         this.addRenderableWidget(Button.builder(Component.literal(">"), b -> xSlider.setDirectValue(GrabVillagerConfig.barOffsetX + 10)).bounds(midX + 80, y, 20, 20).build());
         y += spacing;
 
-        // 5. Slider pour la Position Y (Offset)
-        ConfigSlider ySlider = new ConfigSlider(midX - 75, y, 150, 20, Component.translatable("gui.grabvillager.config.bar_offset_y"), GrabVillagerConfig.barOffsetY, -1000, 1000, true, val -> GrabVillagerConfig.barOffsetY = val.intValue());
+        ConfigSlider ySlider = new ConfigSlider(midX - 75, y, 150, 20, Component.translatable("gui.grabvillager.config.bar_offset_y"), GrabVillagerConfig.barOffsetY, -1000, 1000, true, val -> GrabVillagerConfig.barOffsetY = (int) Math.round(val));
         this.addRenderableWidget(Button.builder(Component.literal("^"), b -> ySlider.setDirectValue(GrabVillagerConfig.barOffsetY - 10)).bounds(midX - 100, y, 20, 20).build());
         this.addRenderableWidget(ySlider);
         this.addRenderableWidget(Button.builder(Component.literal("v"), b -> ySlider.setDirectValue(GrabVillagerConfig.barOffsetY + 10)).bounds(midX + 80, y, 20, 20).build());
         y += spacing + 10;
 
-        // Bouton de Sauvegarde
         this.addRenderableWidget(Button.builder(Component.translatable("gui.grabvillager.config.save_and_exit"), b -> {
             GrabVillagerConfig.save();
             this.minecraft.setScreen(null);
@@ -91,7 +85,6 @@ public class GrabVillagerConfigScreen extends Screen {
         super.render(guiGraphics, mouseX, mouseY, partialTicks);
     }
 
-    // --- CLASSE INTERNE DU SLIDER PERSONNALISÉ ---
     private static class ConfigSlider extends AbstractSliderButton {
         private final Component prefix;
         private final double min, max;
@@ -114,7 +107,7 @@ public class GrabVillagerConfigScreen extends Screen {
             if (isInt) {
                 this.setMessage(Component.empty().append(prefix).append(Component.literal(String.format(" : %d", (int) Math.round(current)))));
             } else {
-                this.setMessage(Component.empty().append(prefix).append(Component.literal(String.format(Locale.US, " : x%.1f", current))));
+                this.setMessage(Component.empty().append(prefix).append(Component.literal(String.format(Locale.US, " : x%.1f", Math.round(current * 10.0) / 10.0))));
             }
         }
 
@@ -123,7 +116,6 @@ public class GrabVillagerConfigScreen extends Screen {
             onApply.accept(min + (this.value * (max - min)));
         }
 
-        // Permet de mettre à jour le slider depuis les boutons + et -
         public void setDirectValue(double val) {
             double clamped = Math.max(min, Math.min(max, val));
             this.value = (clamped - min) / (max - min);

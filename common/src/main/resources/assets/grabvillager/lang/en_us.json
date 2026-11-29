@@ -28,5 +28,10 @@
   "text.autoconfig.grab_villager.option.enableThrow": "Enable Throwing",
   "text.autoconfig.grab_villager.option.enableThrow.@Tooltip": "Allows players to throw grabbed villagers instead of just dropping them.",
   "text.autoconfig.grab_villager.option.requireSneakToGrab": "Require Sneak to Grab",
-  "text.autoconfig.grab_villager.option.requireSneakToGrab.@Tooltip": "If enabled, players must hold the sneak key (Shift) to pick up a villager."
+  "text.autoconfig.grab_villager.option.requireSneakToGrab.@Tooltip": "If enabled, players must hold the sneak key (Shift) to pick up a villager.",
+  "text.grabvillager.hud.baby_villager": "Baby Villager",
+  "text.grabvillager.hud.baby_zombie_villager": "Baby Zombie Villager",
+  "text.grabvillager.hud.zombie_villager": "Zombie Villager",
+  "text.grabvillager.hud.unemployed": "Unemployed",
+  "text.grabvillager.hud.baby_prefix": "Baby"
 }

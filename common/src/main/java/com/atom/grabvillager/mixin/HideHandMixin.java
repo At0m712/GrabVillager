@@ -18,7 +18,7 @@ public class HideHandMixin {
 
     @Inject(method = "renderArmWithItem", at = @At("HEAD"), cancellable = true)
     private void grabvillager$hideHandWhenCarrying(AbstractClientPlayer player, float partialTicks, float pitch, InteractionHand hand, float swingProgress, ItemStack stack, float equipProgress, PoseStack poseStack, MultiBufferSource buffer, int combinedLight, CallbackInfo ci) {
-        if (GrabVillagerConfig.allowTools) {
+        if (GrabVillagerConfig.getEffectiveAllowTools()) {
             return;
         }
 

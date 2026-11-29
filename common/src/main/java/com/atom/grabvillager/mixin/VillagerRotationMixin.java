@@ -1,5 +1,7 @@
 package com.atom.grabvillager.mixin;
 
+import com.atom.grabvillager.client.GrabVillagerClientLogic;
+import com.atom.grabvillager.config.GrabVillagerConfig;
 import com.atom.grabvillager.logic.GrabVillagerLogic;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -21,7 +23,7 @@ public class VillagerRotationMixin {
         if (GrabVillagerLogic.isGrabbable(entity) && entity.getVehicle() instanceof Player player) {
 
             boolean isLocal = player == Minecraft.getInstance().player;
-            float progress = (!com.atom.grabvillager.config.GrabVillagerConfig.allowTools) ? 1.0f : (isLocal ? com.atom.grabvillager.client.GrabVillagerClientLogic.getChargeProgress() : 0.0f);
+            float progress = (!GrabVillagerConfig.getEffectiveAllowTools()) ? 1.0f : (isLocal ? GrabVillagerClientLogic.getChargeProgress() : 0.0f);
 
             float swimAmount = player.getSwimAmount(partialTick);
             float sneakAngle = player.isCrouching() ? 28.65f : 0.0f;
@@ -37,8 +39,6 @@ public class VillagerRotationMixin {
 
             poseStack.translate(0.0, -0.9, 0.0);
 
-            // CORRECTION INVERSE x2 : On passe à +1.0f !
-            // L'axe Z local pointant vers le bas, cette valeur positive va l'écraser contre le dos.
             float sneakZ = player.isCrouching() ? -0.02f : -0.15f;
             float baseZ = Mth.lerp(swimAmount, sneakZ, 1.0f);
             float offsetZ = baseZ * (1.0f - progress) + 1.2f * progress;

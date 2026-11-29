@@ -28,5 +28,10 @@
   "text.autoconfig.grab_villager.option.enableThrow": "Activer le lancer",
   "text.autoconfig.grab_villager.option.enableThrow.@Tooltip": "Permet aux joueurs de lancer les villageois portés au lieu de simplement les déposer.",
   "text.autoconfig.grab_villager.option.requireSneakToGrab": "S'accroupir pour prendre",
-  "text.autoconfig.grab_villager.option.requireSneakToGrab.@Tooltip": "Si activé, les joueurs doivent s'accroupir (Maj) pour pouvoir soulever un villageois."
+  "text.autoconfig.grab_villager.option.requireSneakToGrab.@Tooltip": "Si activé, les joueurs doivent s'accroupir (Maj) pour pouvoir soulever un villageois.",
+  "text.grabvillager.hud.baby_villager": "Bébé Villageois",
+  "text.grabvillager.hud.baby_zombie_villager": "Bébé Zombie Villageois",
+  "text.grabvillager.hud.zombie_villager": "Zombie Villageois",
+  "text.grabvillager.hud.unemployed": "Chômeur",
+  "text.grabvillager.hud.baby_prefix": "Bébé"
 }

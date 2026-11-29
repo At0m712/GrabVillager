@@ -1,13 +1,20 @@
 package com.atom.grabvillager.neoforge;
 
+import com.atom.grabvillager.config.GrabVillagerConfig;
 import com.atom.grabvillager.logic.GrabVillagerLogic;
+import com.atom.grabvillager.network.ConfigSyncPayload;
 import com.atom.grabvillager.network.VillagerDropPayload;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
@@ -15,67 +22,111 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 public class GrabVillagerNeoForge {
 
     public GrabVillagerNeoForge(IEventBus modEventBus) {
-        // Enregistrement Réseau
+        GrabVillagerConfig.load();
+
         modEventBus.addListener(this::registerPayloads);
 
-        // Inscription aux événements d'interaction (Blocage)
+        NeoForge.EVENT_BUS.addListener(this::onPlayerLoggedIn);
+        NeoForge.EVENT_BUS.addListener(this::onPlayerLoggedOut);
         NeoForge.EVENT_BUS.addListener(this::onEntityInteract);
         NeoForge.EVENT_BUS.addListener(this::onRightClickItem);
         NeoForge.EVENT_BUS.addListener(this::onRightClickBlock);
         NeoForge.EVENT_BUS.addListener(this::onLeftClickBlock);
-
-        // Inscription à l'attaque d'entité (Clic gauche)
         NeoForge.EVENT_BUS.addListener(this::onAttackEntity);
 
-        // Code Client Uniquement
-        if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
+        if (FMLEnvironment.dist.isClient()) {
             modEventBus.addListener(GrabVillagerClientNeoForge::registerKeybinds);
             NeoForge.EVENT_BUS.addListener(GrabVillagerClientNeoForge::onClientTick);
             NeoForge.EVENT_BUS.addListener(GrabVillagerClientNeoForge::onRenderGui);
             NeoForge.EVENT_BUS.addListener(GrabVillagerClientNeoForge::onClientCommand);
+            NeoForge.EVENT_BUS.addListener(GrabVillagerClientNeoForge::onClientLogout);
         }
     }
 
     private void registerPayloads(final RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar("grabvillager");
+        PayloadRegistrar registrar = event.registrar("grabvillager").optional();
         registrar.playToServer(
                 VillagerDropPayload.TYPE,
                 VillagerDropPayload.CODEC,
-                (payload, context) -> {
-                    context.enqueueWork(() -> {
+                (payload, context) -> context.enqueueWork(() -> {
+                    if (context.player() instanceof ServerPlayer serverPlayer) {
                         GrabVillagerLogic.handleDropOrThrow(
-                                (ServerPlayer) context.player(),
+                                serverPlayer,
                                 payload.isThrow(),
                                 payload.charge(),
                                 payload.multiplier()
                         );
-                    });
-                }
+                    }
+                })
+        );
+        registrar.playToClient(
+                ConfigSyncPayload.TYPE,
+                ConfigSyncPayload.CODEC,
+                (payload, context) -> context.enqueueWork(() -> {
+                    if (FMLEnvironment.dist.isClient()) {
+                        GrabVillagerClientNeoForge.handleConfigSync(payload.throwMultiplier(), payload.allowTools());
+                    }
+                })
         );
     }
 
-    // --- GESTION ET BLOCAGE DES INTERACTIONS ---
+    private void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer serverPlayer && serverPlayer.connection.hasChannel(ConfigSyncPayload.TYPE)) {
+            PacketDistributor.sendToPlayer(serverPlayer, new ConfigSyncPayload(
+                    GrabVillagerConfig.throwMultiplier,
+                    GrabVillagerConfig.allowTools
+            ));
+        }
+    }
+
+    private void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        GrabVillagerLogic.onPlayerDisconnect(event.getEntity().getUUID());
+    }
 
     private void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
-        if (GrabVillagerLogic.shouldBlockActions(event.getEntity())) {
-            event.setCanceled(true);
+        Player player = event.getEntity();
+        if (GrabVillagerLogic.isGrabbable(event.getTarget())) {
+            if (GrabVillagerLogic.isCarryingVillager(player)) {
+                if (GrabVillagerLogic.shouldBlockActions(player)) {
+                    event.setCancellationResult(InteractionResult.FAIL);
+                    event.setCanceled(true);
+                }
+                return;
+            }
+            InteractionResult result = GrabVillagerLogic.tryGrab(player, event.getTarget(), event.getHand());
+            if (result != InteractionResult.PASS) {
+                event.setCancellationResult(result);
+                event.setCanceled(true);
+            }
             return;
         }
-        var result = GrabVillagerLogic.tryGrab(event.getEntity(), event.getTarget(), event.getHand());
-        if (result.consumesAction()) {
+
+        // Targeted placement into vehicles (Minecarts & Boats)
+        if (GrabVillagerLogic.isCarryingVillager(player)) {
+            InteractionResult vehicleResult = GrabVillagerLogic.tryPlaceInVehicle(player, event.getTarget(), event.getHand());
+            if (vehicleResult != InteractionResult.PASS) {
+                event.setCancellationResult(vehicleResult);
+                event.setCanceled(true);
+                return;
+            }
+        }
+
+        if (GrabVillagerLogic.shouldBlockActions(player)) {
+            event.setCancellationResult(InteractionResult.FAIL);
             event.setCanceled(true);
-            event.setCancellationResult(result);
         }
     }
 
     private void onRightClickItem(PlayerInteractEvent.RightClickItem event) {
         if (GrabVillagerLogic.shouldBlockActions(event.getEntity())) {
+            event.setCancellationResult(InteractionResult.FAIL);
             event.setCanceled(true);
         }
     }
 
     private void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
         if (GrabVillagerLogic.shouldBlockActions(event.getEntity())) {
+            event.setCancellationResult(InteractionResult.FAIL);
             event.setCanceled(true);
         }
     }
@@ -86,15 +137,10 @@ public class GrabVillagerNeoForge {
         }
     }
 
-    // --- GESTION DE L'ATTAQUE (IMMUNITÉ ET BLOCAGE) ---
-
     private void onAttackEntity(AttackEntityEvent event) {
-        // IMMUNITÉ : On ne tape pas son propre villageois sur le dos !
         if (GrabVillagerLogic.isOwnPassenger(event.getEntity(), event.getTarget())) {
             event.setCanceled(true);
-        }
-        // BLOCAGE CONFIG : Si l'option des outils est désactivée dans le menu
-        else if (GrabVillagerLogic.shouldBlockActions(event.getEntity())) {
+        } else if (GrabVillagerLogic.shouldBlockActions(event.getEntity())) {
             event.setCanceled(true);
         }
     }

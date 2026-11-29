@@ -4,6 +4,7 @@
   "package": "com.atom.grabvillager.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "CarriedMobTargetMixin",
     "EntityMixin",
     "GhostVillagerMixin",
     "PlayerPassengerMixin",
@@ -15,7 +16,8 @@
     "HideHandMixin",
     "PlayerModelMixin",
     "VillagerModelMixin",
-    "VillagerRotationMixin"
+    "VillagerRotationMixin",
+    "ZombieVillagerModelMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -1,25 +1,22 @@
 plugins {
     id 'multiloader-loader'
     id 'net.neoforged.moddev'
+    id "me.modmuss50.mod-publish-plugin"
 }
 
-// On sécurise la lecture des variables depuis le gradle.properties pour éviter les bugs de Groovy
-def neoVersion = rootProject.hasProperty('neoforge_version') ? rootProject.property('neoforge_version') : '21.1.65'
+def neoVersion = rootProject.hasProperty('neoforge_version') ? rootProject.property('neoforge_version') : '21.1.242'
 def parchVersion = rootProject.hasProperty('parchment_version') ? rootProject.property('parchment_version') : '2024.11.17'
 def parchMc = rootProject.hasProperty('parchment_minecraft') ? rootProject.property('parchment_minecraft') : '1.21.1'
 def modId = rootProject.hasProperty('mod_id') ? rootProject.property('mod_id') : 'grabvillager'
 
 neoForge {
-    // Spécifie la version de NeoForge à utiliser
     version = neoVersion
 
-    // Application des mappings de traduction Parchment
     parchment {
         mappingsVersion = parchVersion
         minecraftVersion = parchMc
     }
 
-    // Le nouveau système de création des configurations de lancement pour la 1.21
     runs {
         client {
             client()
@@ -32,7 +29,6 @@ neoForge {
         }
     }
 
-    // Déclare ton mod au système
     mods {
         "${modId}" {
             sourceSet sourceSets.main
@@ -40,7 +36,6 @@ neoForge {
     }
 }
 
-// LA MAGIE MULTILOADER : NeoForge lit directement les sources de common !
 sourceSets {
     main {
         java {
@@ -52,12 +47,44 @@ sourceSets {
     }
 }
 
-// CORRECTION 1 : On ignore les fichiers en double lors de la copie des ressources
 tasks.withType(ProcessResources).configureEach {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
 
-// CORRECTION 2 : On ignore les fichiers en double lors de la création des archives .jar
 tasks.withType(Jar).configureEach {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
+publishMods {
+    file = jar.archiveFile
+    changelog = providers.fileContents(rootProject.layout.projectDirectory.file("CHANGELOG.md")).asText.get()
+    type = STABLE
+    version = "${project.version}-neoforge"
+    modLoaders.add("neoforge")
+
+    curseforge {
+        displayName = file.map { it.asFile.name }
+        projectId = "1617359"
+        accessToken = providers.environmentVariable("CURSEFORGE_TOKEN")
+        changelogType = "markdown"
+
+        minecraftVersionRange {
+            start = "1.21.1"
+            end = "1.21.1"
+        }
+
+        client = true
+        server = true
+    }
+
+    modrinth {
+        displayName = "Grab Villager NeoForge ${project.version}"
+        projectId = "FJX2GwgJ"
+        accessToken = providers.environmentVariable("MODRINTH_TOKEN")
+
+        minecraftVersionRange {
+            start = "1.21.1"
+            end = "1.21.1"
+        }
+    }
 }

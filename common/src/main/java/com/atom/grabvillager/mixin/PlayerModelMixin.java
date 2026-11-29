@@ -38,27 +38,23 @@ public class PlayerModelMixin<T extends LivingEntity> {
 
                     float currentAnimX;
                     if (animProgress < 0.33f) {
-                        // Phase 1 : Anticipation (Bras tirés violemment en arrière : -4.2)
                         float p = animProgress / 0.33f;
                         currentAnimX = Mth.lerp(p, -2.8f, -4.2f);
                     } else if (animProgress < 0.5f) {
-                        // Phase 2 : Jet éclair (Bras fouettés en avant : +0.5)
                         float p = (animProgress - 0.33f) / 0.17f;
                         currentAnimX = Mth.lerp(p, -4.2f, 0.5f);
                     } else {
-                        // Phase 3 : Retour progressif à la normale
                         float p = (animProgress - 0.5f) / 0.5f;
                         currentAnimX = Mth.lerp(p, 0.5f, targetXRight);
                     }
 
                     targetXRight = currentAnimX;
                     targetXLeft = currentAnimX;
-
                     targetZRight = Mth.lerp(animProgress, 0.15f, model.rightArm.zRot);
                     targetZLeft = Mth.lerp(animProgress, -0.15f, model.leftArm.zRot);
 
                 } else if (isCarrying) {
-                    float progress = (!GrabVillagerConfig.allowTools) ? 1.0f : (isLocal ? GrabVillagerClientLogic.getChargeProgress() : 0.0f);
+                    float progress = (!GrabVillagerConfig.getEffectiveAllowTools()) ? 1.0f : (isLocal ? GrabVillagerClientLogic.getChargeProgress() : 0.0f);
 
                     if (progress > 0.0f) {
                         targetXRight = Mth.lerp(progress, targetXRight, -2.8f);

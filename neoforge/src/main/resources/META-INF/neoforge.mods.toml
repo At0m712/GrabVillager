@@ -1,29 +1,27 @@
 modLoader="javafml"
 loaderVersion="[2.1,)"
 license="MIT"
-issueTrackerURL="https://github.com/TonNom/Grab_Villager/issues"
-displayURL="https://modrinth.com/mod/ton-mod"
+issueTrackerURL="https://github.com/At0m712/GrabVillager/issues"
+displayURL="https://modrinth.com/mod/grab-villager"
 
 [[mods]]
 modId="grabvillager"
 version="${version}"
 displayName="Grab Villager"
-description="Un mod pour porter les villageois !"
+description="Allows players to pick up, carry, and throw villagers, zombie villagers, wandering traders, and llamas!"
 authors="atom"
 
-# Dépendance à NeoForge
-[[dependencies.grab_villager]]
+[[dependencies.grabvillager]]
 modId="neoforge"
 type="required"
 versionRange="[21.0,)"
 ordering="NONE"
 side="BOTH"
 
-# Dépendance à MINECRAFT (Plages 1.21.x ET 26.x)
-[[dependencies.grab_villager]]
+[[dependencies.grabvillager]]
 modId="minecraft"
 type="required"
-versionRange="[1.21,1.22),[26,27)"
+versionRange="[1.21,1.22)"
 ordering="NONE"
 side="BOTH"
 
