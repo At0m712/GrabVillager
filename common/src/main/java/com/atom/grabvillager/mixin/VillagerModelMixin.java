@@ -15,10 +15,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(VillagerModel.class)
 public abstract class VillagerModelMixin<T extends Entity> {
 
+    @Shadow @Final private ModelPart root;
     @Shadow @Final private ModelPart head;
     @Shadow @Final private ModelPart rightLeg;
     @Shadow @Final private ModelPart leftLeg;
-    @Shadow @Final private ModelPart arms;
 
     @Inject(method = "setupAnim", at = @At("TAIL"))
     private void grabvillager$animateFlyingVillager(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch, CallbackInfo ci) {
@@ -30,11 +30,16 @@ public abstract class VillagerModelMixin<T extends Entity> {
             this.leftLeg.xRot = -Mth.sin(wiggle) * 0.9f;
             this.leftLeg.zRot = -Mth.cos(wiggle * 0.5f) * 0.25f;
 
-            this.arms.xRot = -0.5f + Mth.sin(wiggle * 0.8f) * 0.25f;
-            this.arms.zRot = Mth.cos(wiggle * 0.6f) * 0.15f;
+            if (this.root.hasChild("arms")) {
+                ModelPart arms = this.root.getChild("arms");
+                arms.xRot = -0.5f + Mth.sin(wiggle * 0.8f) * 0.25f;
+                arms.zRot = Mth.cos(wiggle * 0.6f) * 0.15f;
+            }
 
             this.head.zRot = Mth.sin(wiggle * 0.6f) * 0.25f;
             this.head.xRot += Mth.cos(wiggle * 0.7f) * 0.2f;
+        } else if (this.root.hasChild("arms")) {
+            this.root.getChild("arms").resetPose();
         }
     }
 }
