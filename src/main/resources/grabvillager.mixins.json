@@ -1,0 +1,26 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.atom.grabvillager.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "grabvillager.refmap.json",
+  "mixins": [
+    "CarriedMobTargetMixin",
+    "EntityMixin",
+    "GhostVillagerMixin",
+    "PlayerPassengerMixin",
+    "VillagerFlightMixin",
+    "ZombieSunMixin"
+  ],
+  "client": [
+    "HideCarriedVillagerMixin",
+    "HideHandMixin",
+    "PlayerModelMixin",
+    "VillagerModelMixin",
+    "VillagerRotationMixin",
+    "ZombieVillagerModelMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
