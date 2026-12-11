@@ -18,72 +18,83 @@ public class GrabVillagerConfig {
     public static int barOffsetY = 0;
     public static boolean barVertical = false;
 
-    private static volatile boolean hasServerSync = false;
-    private static volatile float serverThrowMultiplier = 3.0f;
-    private static volatile boolean serverAllowTools = false;
+    // Preserves local values while overridden by a remote server
+    private static float localThrowMultiplier = 1.0f;
+    private static boolean localAllowTools = false;
+    private static boolean serverLocked = false;
 
     private static final File FILE = Paths.get("config", "grabvillager.json").toFile();
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
-    public static void applyServerSync(float maxThrowMultiplier, boolean allowToolsOnServer) {
-        serverThrowMultiplier = Math.max(0.1f, Math.min(3.0f, maxThrowMultiplier));
-        serverAllowTools = allowToolsOnServer;
-        hasServerSync = true;
+    public static boolean isServerLocked() {
+        return serverLocked;
     }
 
-    public static void clearServerSync() {
-        hasServerSync = false;
+    public static void applyServerSync(boolean serverAllowTools, float serverThrowMultiplier) {
+        if (!serverLocked) {
+            localAllowTools = allowTools;
+            localThrowMultiplier = throwMultiplier;
+        }
+        serverLocked = true;
+        allowTools = serverAllowTools;
+        throwMultiplier = Math.max(0.1f, Math.min(3.0f, serverThrowMultiplier));
     }
 
-    public static float getEffectiveThrowMultiplier() {
-        float local = Math.max(0.1f, Math.min(3.0f, throwMultiplier));
-        return hasServerSync ? Math.min(local, serverThrowMultiplier) : local;
-    }
-
-    public static boolean getEffectiveAllowTools() {
-        return hasServerSync ? serverAllowTools : allowTools;
+    public static void resetServerSync() {
+        if (serverLocked) {
+            serverLocked = false;
+            allowTools = localAllowTools;
+            throwMultiplier = localThrowMultiplier;
+        }
     }
 
     public static void load() {
-        try {
-            if (FILE.exists()) {
-                try (FileReader reader = new FileReader(FILE)) {
-                    JsonObject json = GSON.fromJson(reader, JsonObject.class);
-                    if (json != null) {
-                        if (json.has("throwMultiplier")) throwMultiplier = json.get("throwMultiplier").getAsFloat();
-                        if (json.has("allowTools")) allowTools = json.get("allowTools").getAsBoolean();
-                        if (json.has("barColorIndex")) barColorIndex = json.get("barColorIndex").getAsInt();
-                        if (json.has("barSize")) barSize = json.get("barSize").getAsFloat();
-                        if (json.has("barOffsetX")) barOffsetX = json.get("barOffsetX").getAsInt();
-                        if (json.has("barOffsetY")) barOffsetY = json.get("barOffsetY").getAsInt();
-                        if (json.has("barVertical")) barVertical = json.get("barVertical").getAsBoolean();
-                    }
-                }
+        if (!FILE.exists()) {
+            return;
+        }
 
-                // Math bounds & rounding
-                throwMultiplier = Math.round(Math.max(0.1f, Math.min(3.0f, throwMultiplier)) * 10.0f) / 10.0f;
-                barSize = Math.round(Math.max(0.1f, Math.min(1.0f, barSize)) * 10.0f) / 10.0f;
-                barColorIndex = Math.floorMod(barColorIndex, 4);
-            }
+        try (FileReader reader = new FileReader(FILE)) {
+            JsonObject json = GSON.fromJson(reader, JsonObject.class);
+            if (json == null) return;
+
+            if (json.has("throwMultiplier")) throwMultiplier = json.get("throwMultiplier").getAsFloat();
+            if (json.has("allowTools")) allowTools = json.get("allowTools").getAsBoolean();
+            if (json.has("barColorIndex")) barColorIndex = json.get("barColorIndex").getAsInt();
+            if (json.has("barSize")) barSize = json.get("barSize").getAsFloat();
+            if (json.has("barOffsetX")) barOffsetX = json.get("barOffsetX").getAsInt();
+            if (json.has("barOffsetY")) barOffsetY = json.get("barOffsetY").getAsInt();
+            if (json.has("barVertical")) barVertical = json.get("barVertical").getAsBoolean();
+
+            throwMultiplier = Math.max(0.1f, Math.min(3.0f, throwMultiplier));
+            barSize = Math.max(0.1f, Math.min(1.0f, barSize));
+            barColorIndex = Math.floorMod(barColorIndex, 4);
+
+            localThrowMultiplier = throwMultiplier;
+            localAllowTools = allowTools;
         } catch (Exception ignored) {}
     }
 
     public static void save() {
         try {
-            // Math bounds & rounding before save
-            throwMultiplier = Math.round(Math.max(0.1f, Math.min(3.0f, throwMultiplier)) * 10.0f) / 10.0f;
-            barSize = Math.round(Math.max(0.1f, Math.min(1.0f, barSize)) * 10.0f) / 10.0f;
+            throwMultiplier = Math.max(0.1f, Math.min(3.0f, throwMultiplier));
+            barSize = Math.max(0.1f, Math.min(1.0f, barSize));
             barColorIndex = Math.floorMod(barColorIndex, 4);
+
+            if (!serverLocked) {
+                localThrowMultiplier = throwMultiplier;
+                localAllowTools = allowTools;
+            }
 
             FILE.getParentFile().mkdirs();
             JsonObject json = new JsonObject();
-            json.addProperty("throwMultiplier", throwMultiplier);
-            json.addProperty("allowTools", allowTools);
+            json.addProperty("throwMultiplier", localThrowMultiplier);
+            json.addProperty("allowTools", localAllowTools);
             json.addProperty("barColorIndex", barColorIndex);
             json.addProperty("barSize", barSize);
             json.addProperty("barOffsetX", barOffsetX);
             json.addProperty("barOffsetY", barOffsetY);
             json.addProperty("barVertical", barVertical);
+
             try (FileWriter writer = new FileWriter(FILE)) {
                 GSON.toJson(json, writer);
             }

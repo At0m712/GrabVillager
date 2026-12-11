@@ -1,5 +1,6 @@
-package atom.grabvillager.client;
+package atom.grabvillager.duck.client;
 
+// Duck interface for LivingEntityRenderState to pass carrier and charge data to renderers
 public interface IVillagerRotationState {
     boolean grabvillager$isRidingPlayer();
     void grabvillager$setRidingPlayer(boolean riding);
@@ -12,4 +13,7 @@ public interface IVillagerRotationState {
 
     boolean grabvillager$isPlayerCrouching();
     void grabvillager$setPlayerCrouching(boolean crouching);
+
+    float grabvillager$getChargeProgress();
+    void grabvillager$setChargeProgress(float progress);
 }

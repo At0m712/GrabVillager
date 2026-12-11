@@ -1,13 +1,14 @@
 plugins {
 	id 'net.fabricmc.fabric-loom' version "${loom_version}"
 	id 'maven-publish'
-	id "me.modmuss50.mod-publish-plugin" version "2.0.0"
+	id 'me.modmuss50.mod-publish-plugin' version '2.0.0'
 }
 
 version = project.mod_version
 group = project.maven_group
 
 repositories {
+	maven { url = "https://maven.terraformersmc.com/releases/" }
 	// Add repositories to retrieve artifacts from in here.
 	// You should only use this when depending on other mods because
 	// Loom adds the essential maven repositories to download Minecraft and libraries from automatically.
@@ -16,24 +17,20 @@ repositories {
 }
 
 loom {
-	splitEnvironmentSourceSets()
-
 	mods {
 		"grabvillager" {
 			sourceSet sourceSets.main
-			sourceSet sourceSets.client
 		}
 	}
 }
 
 dependencies {
-
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
-
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
-
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	compileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
 }
+
 processResources {
 	def version = project.version
 	inputs.property "version", version
@@ -44,6 +41,7 @@ processResources {
 }
 
 tasks.withType(JavaCompile).configureEach {
+	it.options.encoding = "UTF-8"
 	it.options.release = 25
 }
 
@@ -63,7 +61,7 @@ jar {
 	inputs.property "projectName", projectName
 
 	from("LICENSE") {
-		rename { "${it}_$projectName"}
+		rename { "${it}_${projectName}" }
 	}
 }
 
@@ -86,7 +84,7 @@ publishing {
 
 publishMods {
 	file = jar.archiveFile
-	changelog = providers.fileContents(layout.projectDirectory.file("CHANGELOG.md")).asText.get()
+	changelog = providers.fileContents(layout.projectDirectory.file("CHANGELOG.md")).asText.orElse("")
 	type = STABLE
 	version = project.mod_version
 	modLoaders.add("fabric")
@@ -109,7 +107,6 @@ publishMods {
 	}
 
 	modrinth {
-
 		displayName = "${project.name} ${project.mod_version}"
 		projectId = project.modrinth_id
 		accessToken = providers.environmentVariable("MODRINTH_TOKEN")
@@ -122,3 +119,4 @@ publishMods {
 		requires("fabric-api")
 	}
 }
+

@@ -4,14 +4,25 @@
   "package": "atom.grabvillager.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": [
+    "CarriedMobTargetMixin",
     "EntityMixin",
-    "PlayerPassengerMixin",
     "GhostVillagerMixin",
+    "PlayerPassengerMixin",
     "VillagerFlightMixin",
-    "ZombieSunMixin",
-    "CarriedMobTargetMixin"
+    "ZombieSunMixin"
   ],
-
+  "client": [
+    "client.AvatarRendererMixin",
+    "client.AvatarRenderStateMixin",
+    "client.HideCarriedVillagerMixin",
+    "client.HideHandMixin",
+    "client.LivingEntityRenderStateMixin",
+    "client.PlayerModelMixin",
+    "client.VillagerModelMixin",
+    "client.VillagerRendererMixin",
+    "client.VillagerRenderStateMixin",
+    "client.VillagerRotationMixin"
+  ],
   "injectors": {
     "defaultRequire": 1
   }

@@ -1,4 +1,4 @@
-package atom.grabvillager.client;
+package atom.grabvillager.duck.client;
 
 public interface IGrabVillagerState {
     boolean grabvillager$isLocal();

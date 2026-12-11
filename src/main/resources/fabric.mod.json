@@ -2,11 +2,16 @@
 	"schemaVersion": 1,
 	"id": "grabvillager",
 	"version": "${version}",
-	"name": "GrabVillager",
+	"name": "Grab Villager",
 	"description": "Allows players to pick up, carry, and throw villagers!",
 	"authors": [
 		"atom"
 	],
+	"contact": {
+		"homepage": "https://github.com/at0m712/grabvillager",
+		"sources": "https://github.com/at0m712/grabvillager",
+		"issues": "https://github.com/at0m712/grabvillager/issues"
+	},
 	"license": "MIT",
 	"icon": "assets/grabvillager/icon.png",
 	"environment": "*",
@@ -16,14 +21,13 @@
 		],
 		"client": [
 			"atom.grabvillager.client.GrabVillagerClient"
+		],
+		"modmenu": [
+			"atom.grabvillager.client.compat.ModMenuIntegration"
 		]
 	},
 	"mixins": [
-		"grabvillager.mixins.json",
-		{
-			"config": "grabvillager.client.mixins.json",
-			"environment": "client"
-		}
+		"grabvillager.mixins.json"
 	],
 	"depends": {
 		"fabricloader": ">=0.19.3",

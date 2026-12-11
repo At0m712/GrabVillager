@@ -1,12 +1,14 @@
-package atom.grabvillager.client.mixin;
+package atom.grabvillager.mixin.client;
 
-import atom.grabvillager.client.IGrabVillagerState;
+import atom.grabvillager.duck.client.IGrabVillagerState;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 
+// Stores carrying and throw animation state on AvatarRenderState
 @Mixin(AvatarRenderState.class)
 public class AvatarRenderStateMixin implements IGrabVillagerState {
+
     @Unique private boolean grabvillager$isLocal;
     @Unique private boolean grabvillager$isCarrying;
     @Unique private int grabvillager$throwTicks;

@@ -1,4 +1,4 @@
-package atom.grabvillager.logic;
+package atom.grabvillager.duck;
 
 import java.util.UUID;
 
