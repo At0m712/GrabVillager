@@ -144,8 +144,8 @@ public class GrabVillagerConfigScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTicks) {
-        super.extractRenderState(guiGraphics, mouseX, mouseY, partialTicks);
+    public void extractRenderState(GuiGraphicsExtractor guiGraphics) {
+        super.extractRenderState(guiGraphics);
         guiGraphics.centeredText(this.font, this.title, this.width / 2, 15, 0xFFFFFF);
     }
 

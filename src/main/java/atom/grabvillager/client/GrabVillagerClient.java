@@ -92,7 +92,7 @@ public class GrabVillagerClient implements ClientModInitializer {
         // Register charge gauge HUD overlay
         HudElementRegistry.addLast(
                 Identifier.fromNamespaceAndPath(GrabVillager.MOD_ID, "overlay"),
-                (guiGraphics, deltaTracker) -> GrabVillagerOverlay.render(guiGraphics)
+                GrabVillagerOverlay::render
         );
     }
 
