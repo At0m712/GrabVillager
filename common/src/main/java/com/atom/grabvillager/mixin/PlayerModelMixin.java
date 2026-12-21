@@ -23,7 +23,7 @@ public class PlayerModelMixin<T extends LivingEntity> {
         return t * t * (3.0f - 2.0f * t);
     }
 
-    @Inject(method = "setupAnim", at = @At("TAIL"))
+    @Inject(method = "setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V", at = @At("TAIL"))
     private void grabvillager$onSetupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch, CallbackInfo ci) {
         if (!(entity instanceof Player player)) {
             return;
@@ -46,23 +46,25 @@ public class PlayerModelMixin<T extends LivingEntity> {
         float targetZLeft = model.leftArm.zRot;
 
         if (throwProgress >= 0.0f) {
-            float armX;
             if (throwProgress < 0.30f) {
-                armX = Mth.lerp(grabvillager$smoothstep(throwProgress / 0.30f), -2.8f, -4.15f);
+                float armX = Mth.lerp(grabvillager$smoothstep(throwProgress / 0.30f), -2.8f, -4.15f);
+                targetXRight = armX;
+                targetXLeft = armX;
+                targetZRight = Mth.lerp(throwProgress, 0.15f, targetZRight);
+                targetZLeft = Mth.lerp(throwProgress, -0.15f, targetZLeft);
             } else if (throwProgress < 0.52f) {
-                armX = Mth.lerp(grabvillager$smoothstep((throwProgress - 0.30f) / 0.22f), -4.15f, 0.55f);
+                float armX = Mth.lerp(grabvillager$smoothstep((throwProgress - 0.30f) / 0.22f), -4.15f, 0.55f);
+                targetXRight = armX;
+                targetXLeft = armX;
+                targetZRight = Mth.lerp(throwProgress, 0.15f, targetZRight);
+                targetZLeft = Mth.lerp(throwProgress, -0.15f, targetZLeft);
             } else {
                 float p = grabvillager$smoothstep((throwProgress - 0.52f) / 0.48f);
-                model.rightArm.xRot = Mth.lerp(p, 0.55f, targetXRight);
-                model.leftArm.xRot = Mth.lerp(p, 0.55f, targetXLeft);
-                model.rightArm.zRot = Mth.lerp(p, 0.15f, targetZRight);
-                model.leftArm.zRot = Mth.lerp(p, -0.15f, targetZLeft);
-                return;
+                targetXRight = Mth.lerp(p, 0.55f, targetXRight);
+                targetXLeft = Mth.lerp(p, 0.55f, targetXLeft);
+                targetZRight = Mth.lerp(p, 0.15f, targetZRight);
+                targetZLeft = Mth.lerp(p, -0.15f, targetZLeft);
             }
-            targetXRight = armX;
-            targetXLeft = armX;
-            targetZRight = Mth.lerp(throwProgress, 0.15f, targetZRight);
-            targetZLeft = Mth.lerp(throwProgress, -0.15f, targetZLeft);
         } else {
             float charge = GrabVillagerClientLogic.getInterpolatedCharge(player.getUUID(), partialTick);
             float rawProgress = !GrabVillagerConfig.allowTools ? 1.0f : charge;
@@ -89,5 +91,8 @@ public class PlayerModelMixin<T extends LivingEntity> {
         model.leftArm.yRot = targetYLeft;
         model.rightArm.zRot = targetZRight;
         model.leftArm.zRot = targetZLeft;
+
+        model.rightSleeve.copyFrom(model.rightArm);
+        model.leftSleeve.copyFrom(model.leftArm);
     }
 }
