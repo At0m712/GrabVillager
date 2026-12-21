@@ -62,8 +62,6 @@
   "text.grabvillager.config.showChargeBar.tooltip": "Affiche la jauge de puissance pendant la charge.",
   "text.grabvillager.config.showChargePercent": "Aff. %",
   "text.grabvillager.config.showChargePercent.tooltip": "Affiche le pourcentage (ou MAX!) à côté de la jauge.",
-  "text.grabvillager.config.showTrajectoryPreview": "Trajectoire",
-  "text.grabvillager.config.showTrajectoryPreview.tooltip": "Affiche la courbe parabolique en pointillés pendant la charge.",
   "text.grabvillager.config.barStyle": "Forme",
   "text.grabvillager.config.barStyle.tooltip": "Classique, Segmentée, Pilule, Minimale ou Anneau.",
   "text.grabvillager.config.barColorIndex": "Couleur",
