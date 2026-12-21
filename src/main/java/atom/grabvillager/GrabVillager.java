@@ -3,6 +3,7 @@ package atom.grabvillager;
 import atom.grabvillager.client.GrabVillagerClient;
 import atom.grabvillager.config.GrabVillagerConfig;
 import atom.grabvillager.logic.GrabVillagerLogic;
+import atom.grabvillager.network.ChargeSyncPayload;
 import atom.grabvillager.network.ConfigSyncPayload;
 import atom.grabvillager.network.VillagerDropPayload;
 import net.minecraft.server.level.ServerPlayer;
@@ -11,6 +12,7 @@ import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.common.NeoForge;
@@ -30,54 +32,91 @@ public class GrabVillager {
     public static final String MOD_NAME = "Grab Villager";
     public static final Logger LOG = LoggerFactory.getLogger(MOD_NAME);
 
-    public GrabVillager(IEventBus modEventBus) {
+    public GrabVillager(IEventBus modEventBus, ModContainer modContainer) {
         LOG.info("Grab Villager (NeoForge) loaded!");
         GrabVillagerConfig.load();
 
         modEventBus.addListener(this::registerPayloadHandlers);
-
         NeoForge.EVENT_BUS.register(this);
 
         if (FMLEnvironment.getDist() == Dist.CLIENT) {
-            GrabVillagerClient.init(modEventBus);
+            GrabVillagerClient.init(modEventBus, modContainer);
         }
     }
 
     private void registerPayloadHandlers(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar(MOD_ID).optional();
+
         registrar.playToServer(
                 VillagerDropPayload.PACKET_ID,
                 VillagerDropPayload.PACKET_CODEC,
                 (payload, context) -> context.enqueueWork(() -> {
                     if (context.player() instanceof ServerPlayer serverPlayer) {
-                        GrabVillagerLogic.handleDropOrThrow(serverPlayer, payload.isThrow(), payload.charge(), payload.multiplier());
+                        boolean allowedThrow = payload.isThrow() && GrabVillagerConfig.enableThrowing;
+                        boolean canThrow = allowedThrow && GrabVillagerLogic.isCarryingVillager(serverPlayer);
+                        GrabVillagerLogic.handleDropOrThrow(serverPlayer, allowedThrow, payload.charge(), payload.multiplier());
+                        broadcastCharge(serverPlayer, 0.0f, canThrow);
                     }
                 })
         );
+
+        registrar.playBidirectional(
+                ChargeSyncPayload.PACKET_ID,
+                ChargeSyncPayload.PACKET_CODEC,
+                (payload, context) -> context.enqueueWork(() -> {
+                    if (context.flow().isServerbound()) {
+                        if (context.player() instanceof ServerPlayer sender) {
+                            float clamped = Math.max(0.0f, Math.min(1.0f, payload.charge()));
+                            broadcastCharge(sender, clamped, false);
+                        }
+                    } else if (FMLEnvironment.getDist() == Dist.CLIENT) {
+                        GrabVillagerClient.handleChargeSync(payload.playerId(), payload.charge(), payload.triggerThrow());
+                    }
+                })
+        );
+
         registrar.playToClient(
                 ConfigSyncPayload.PACKET_ID,
                 ConfigSyncPayload.PACKET_CODEC,
                 (payload, context) -> context.enqueueWork(() -> {
                     if (FMLEnvironment.getDist() == Dist.CLIENT) {
-                        GrabVillagerClient.handleConfigSync(payload.throwMultiplier(), payload.allowTools());
+                        GrabVillagerClient.handleConfigSync(payload);
                     }
                 })
         );
     }
 
+    public static void broadcastCharge(ServerPlayer sender, float charge, boolean triggerThrow) {
+        GrabVillagerLogic.setChargeProgress(sender.getUUID(), charge);
+        ChargeSyncPayload packet = new ChargeSyncPayload(sender.getUUID(), charge, triggerThrow);
+        PacketDistributor.sendToPlayersTrackingEntity(sender, packet);
+    }
+
     @SubscribeEvent
     public void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
-        if (event.getEntity() instanceof ServerPlayer serverPlayer && serverPlayer.connection.hasChannel(ConfigSyncPayload.PACKET_ID)) {
+        if (event.getEntity() instanceof ServerPlayer serverPlayer
+                && serverPlayer.connection.hasChannel(ConfigSyncPayload.PACKET_ID)) {
             PacketDistributor.sendToPlayer(serverPlayer, new ConfigSyncPayload(
                     GrabVillagerConfig.throwMultiplier,
-                    GrabVillagerConfig.allowTools
+                    GrabVillagerConfig.allowTools,
+                    GrabVillagerConfig.enableThrowing,
+                    GrabVillagerConfig.requireSneakToGrab,
+                    GrabVillagerConfig.allowVehiclePlacement,
+                    GrabVillagerConfig.allowCatchMechanic,
+                    GrabVillagerConfig.allowSoftBounce,
+                    GrabVillagerConfig.protectCarriedFromAggro,
+                    GrabVillagerConfig.dismountOnDisconnect
             ));
         }
     }
 
     @SubscribeEvent
     public void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
-        GrabVillagerLogic.onPlayerDisconnect(event.getEntity().getUUID());
+        if (event.getEntity() instanceof ServerPlayer serverPlayer) {
+            GrabVillagerLogic.onPlayerDisconnect(serverPlayer);
+        } else {
+            GrabVillagerLogic.onPlayerDisconnect(event.getEntity().getUUID());
+        }
     }
 
     @SubscribeEvent
@@ -99,7 +138,6 @@ public class GrabVillager {
             return;
         }
 
-        // Targeted placement into vehicles (Minecarts & Boats)
         if (GrabVillagerLogic.isCarryingVillager(player)) {
             InteractionResult vehicleResult = GrabVillagerLogic.tryPlaceInVehicle(player, event.getTarget(), event.getHand());
             if (vehicleResult != InteractionResult.PASS) {

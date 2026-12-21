@@ -14,7 +14,7 @@ public class HideHandMixin {
 
     @Inject(method = "submitArmWithItem", at = @At("HEAD"), cancellable = true)
     private void grabvillager$hideHandWhenCarrying(CallbackInfo ci) {
-        if (GrabVillagerConfig.getEffectiveAllowTools()) {
+        if (GrabVillagerConfig.allowTools) {
             return;
         }
 

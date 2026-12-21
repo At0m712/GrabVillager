@@ -1,5 +1,6 @@
 package atom.grabvillager.client;
 
+
 import atom.grabvillager.config.GrabVillagerConfig;
 import atom.grabvillager.logic.GrabVillagerLogic;
 import net.minecraft.client.Minecraft;
@@ -8,6 +9,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.zombie.ZombieVillager;
@@ -30,16 +32,20 @@ public class GrabVillagerOverlay {
         int screenHeight = mc.getWindow().getGuiScaledHeight();
 
         // 1. Discreet Carried Villager HUD Badge above the hotbar
-        renderCarriedBadge(guiGraphics, mc.font, player, screenWidth, screenHeight);
+        if (GrabVillagerConfig.showHudBadge) {
+            renderCarriedBadge(guiGraphics, mc.font, player, screenWidth, screenHeight);
+        }
 
         // 2. Throw Charge Gauge when holding the drop/throw key
         int ticksHeld = GrabVillagerClientLogic.getTicksHeld();
-        if (ticksHeld > 0) {
-            renderChargeGauge(guiGraphics, screenWidth, screenHeight, ticksHeld);
+        if (GrabVillagerConfig.showChargeBar && GrabVillagerConfig.enableThrowing && ticksHeld > 0) {
+            float charge = GrabVillagerClientLogic.getChargeProgress();
+            renderChargeGauge(guiGraphics, screenWidth, screenHeight, charge);
         }
     }
 
-    private static void renderCarriedBadge(GuiGraphicsExtractor guiGraphics, Font font, LocalPlayer player, int screenWidth, int screenHeight) {
+    private static void renderCarriedBadge(GuiGraphicsExtractor guiGraphics, Font font, LocalPlayer player,
+                                           int screenWidth, int screenHeight) {
         Entity passenger = player.getFirstPassenger();
         if (passenger == null) return;
 
@@ -103,11 +109,9 @@ public class GrabVillagerOverlay {
         }
 
         // Health / injured indicator
-        boolean injured = false;
         String hpText = null;
         int hpColor = 0xFFFF5555;
         if (passenger instanceof LivingEntity living && living.getHealth() < living.getMaxHealth() - 0.05f) {
-            injured = true;
             int hp = Math.max(1, (int) Math.ceil(living.getHealth()));
             int maxHp = Math.max(1, (int) Math.ceil(living.getMaxHealth()));
             hpText = hp + "/" + maxHp;
@@ -115,13 +119,17 @@ public class GrabVillagerOverlay {
             hpColor = ratio <= 0.35f ? 0xFFFF5555 : (ratio <= 0.7f ? 0xFFFFAA00 : 0xFFFF7777);
         }
 
+        drawBadgePill(guiGraphics, font, label, accentColor, hpText, hpColor, screenWidth / 2, screenHeight - 58);
+    }
+
+    public static void drawBadgePill(GuiGraphicsExtractor guiGraphics, Font font, Component label,
+                                     int accentColor, String hpText, int hpColor, int centerX, int pillY) {
+        boolean injured = hpText != null;
         int labelWidth = font.width(label);
         int injuredWidth = injured ? (6 + 7 + 3 + font.width(hpText)) : 0;
         int pillW = 5 + 2 + 4 + labelWidth + injuredWidth + 5;
         int pillH = 14;
-
-        int pillX = (screenWidth - pillW) / 2;
-        int pillY = screenHeight - 58;
+        int pillX = centerX - (pillW / 2);
 
         // Discreet dark backdrop with subtle border
         guiGraphics.fill(pillX, pillY, pillX + pillW, pillY + pillH, 0x90000000);
@@ -149,17 +157,16 @@ public class GrabVillagerOverlay {
 
     private static int getVillagerTierColor(int level) {
         return switch (level) {
-            case 2 -> 0xFFE8E8E8; // Iron
-            case 3 -> 0xFFFFD54F; // Gold
-            case 4 -> 0xFF55FF55; // Emerald
-            case 5 -> 0xFF55FFFF; // Diamond
-            default -> 0xFFB8B8B8; // Novice (Stone)
+            case 2 -> 0xFFE8E8E8;
+            case 3 -> 0xFFFFD54F;
+            case 4 -> 0xFF55FF55;
+            case 5 -> 0xFF55FFFF;
+            default -> 0xFFB8B8B8;
         };
     }
 
     private static void drawMiniHeart(GuiGraphicsExtractor guiGraphics, int x, int y, int color) {
         int shadow = 0xCC220000;
-        // Shadow / subtle backing
         guiGraphics.fill(x + 1, y + 1, x + 3, y + 2, shadow);
         guiGraphics.fill(x + 4, y + 1, x + 6, y + 2, shadow);
         guiGraphics.fill(x, y + 2, x + 7, y + 4, shadow);
@@ -167,21 +174,17 @@ public class GrabVillagerOverlay {
         guiGraphics.fill(x + 2, y + 5, x + 5, y + 6, shadow);
         guiGraphics.fill(x + 3, y + 6, x + 4, y + 7, shadow);
 
-        // Crisp 7x6 pixel heart
         guiGraphics.fill(x + 1, y, x + 3, y + 1, color);
         guiGraphics.fill(x + 4, y, x + 6, y + 1, color);
         guiGraphics.fill(x, y + 1, x + 7, y + 3, color);
         guiGraphics.fill(x + 1, y + 3, x + 6, y + 4, color);
         guiGraphics.fill(x + 2, y + 4, x + 5, y + 5, color);
         guiGraphics.fill(x + 3, y + 5, x + 4, y + 6, color);
-        // Tiny highlight pixel
         guiGraphics.fill(x + 1, y + 1, x + 2, y + 2, 0xFFFFCCCC);
     }
 
-    private static void renderChargeGauge(GuiGraphicsExtractor guiGraphics, int screenWidth, int screenHeight, int ticksHeld) {
-        float charge = Math.min(ticksHeld / 20.0f, 1.0f);
+    private static void renderChargeGauge(GuiGraphicsExtractor guiGraphics, int screenWidth, int screenHeight, float charge) {
         boolean isVert = GrabVillagerConfig.barVertical;
-
         int baseW = isVert ? 5 : 182;
         int baseH = isVert ? 182 : 5;
 
@@ -196,8 +199,26 @@ public class GrabVillagerOverlay {
         int x = baseX + GrabVillagerConfig.barOffsetX;
         int y = baseY + GrabVillagerConfig.barOffsetY;
 
+        float scale = GrabVillagerConfig.barSize;
+        int scaledW = Math.max(3, Math.round(baseW * scale));
+        int scaledH = Math.max(3, Math.round(baseH * scale));
+
+        int drawX = Math.round(x + (baseW / 2.0f) - (scaledW / 2.0f));
+        int drawY = Math.round(y + (baseH / 2.0f) - (scaledH / 2.0f));
+
+        // Clamp inside screen bounds so custom offsets can never hide the gauge
+        drawX = Mth.clamp(drawX, 2, Math.max(2, screenWidth - scaledW - 2));
+        drawY = Mth.clamp(drawY, 2, Math.max(2, screenHeight - scaledH - 2));
+
+        drawChargeBar(guiGraphics, drawX, drawY, scaledW, scaledH, charge, GrabVillagerConfig.barColorIndex, isVert);
+    }
+
+    public static void drawChargeBar(GuiGraphicsExtractor guiGraphics, int drawX, int drawY,
+                                     int scaledW, int scaledH, float charge, int colorIndex, boolean isVert) {
+        charge = Mth.clamp(charge, 0.0f, 1.0f);
+
         int topColor, bottomColor;
-        switch (GrabVillagerConfig.barColorIndex) {
+        switch (colorIndex) {
             case 1 -> {
                 topColor = charge >= 1.0f ? 0xFF00FFFF : 0xFF0088FF;
                 bottomColor = charge >= 1.0f ? 0xFF00AAAA : 0xFF0044AA;
@@ -216,25 +237,19 @@ public class GrabVillagerOverlay {
             }
         }
 
-        float scale = GrabVillagerConfig.barSize;
-        int scaledW = Math.round(baseW * scale);
-        int scaledH = Math.round(baseH * scale);
-
-        int drawX = Math.round(x + (baseW / 2.0f) - (scaledW / 2.0f));
-        int drawY = Math.round(y + (baseH / 2.0f) - (scaledH / 2.0f));
-
+        // Border & background
         guiGraphics.fill(drawX - 1, drawY - 1, drawX + scaledW + 1, drawY + scaledH + 1, 0xFF000000);
         guiGraphics.fill(drawX, drawY, drawX + scaledW, drawY + scaledH, 0xFF222222);
 
-        if (charge > 0) {
+        if (charge > 0.0f) {
             if (isVert) {
                 int fillH = Math.round(scaledH * charge);
-                int splitW = Math.round((baseW - 2) * scale);
+                int splitW = Math.max(1, Math.round(scaledW * 0.6f));
                 guiGraphics.fill(drawX, drawY + scaledH - fillH, drawX + splitW, drawY + scaledH, topColor);
                 guiGraphics.fill(drawX + splitW, drawY + scaledH - fillH, drawX + scaledW, drawY + scaledH, bottomColor);
             } else {
                 int fillW = Math.round(scaledW * charge);
-                int splitH = Math.round((baseH - 2) * scale);
+                int splitH = Math.max(1, Math.round(scaledH * 0.6f));
                 guiGraphics.fill(drawX, drawY, drawX + fillW, drawY + splitH, topColor);
                 guiGraphics.fill(drawX, drawY + splitH, drawX + fillW, drawY + scaledH, bottomColor);
             }

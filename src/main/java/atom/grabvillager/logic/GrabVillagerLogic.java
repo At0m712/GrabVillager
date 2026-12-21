@@ -1,6 +1,10 @@
 package atom.grabvillager.logic;
 
+import atom.grabvillager.GrabVillager;
 import atom.grabvillager.config.GrabVillagerConfig;
+
+
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
@@ -9,11 +13,13 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Leashable;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.equine.Llama;
@@ -24,6 +30,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
 import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -32,72 +39,82 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class GrabVillagerLogic {
-    public static java.util.UUID clientPlayerId = null;
-    public static float clientChargeProgress = 0.0f;
+
+    private static final long ACTION_COOLDOWN_MS = 200L;
 
     private static final Map<UUID, Long> LAST_ACTION_TIMES = new ConcurrentHashMap<>();
-
-    public static void onPlayerDisconnect(UUID uuid) {
-        LAST_ACTION_TIMES.remove(uuid);
-    }
+    private static final Map<UUID, Float> CHARGE_PROGRESS = new ConcurrentHashMap<>();
 
     public static final TagKey<EntityType<?>> GRABBABLE_TAG = TagKey.create(
             Registries.ENTITY_TYPE,
-            Identifier.fromNamespaceAndPath("grabvillager", "grabbable")
+            Identifier.fromNamespaceAndPath(GrabVillager.MOD_ID, "grabbable")
     );
+
+    // --- Charge & Lifecycle State ---
+
+    public static void setChargeProgress(UUID playerId, float progress) {
+        if (playerId == null) return;
+        float clamped = Math.max(0.0f, Math.min(1.0f, progress));
+        if (clamped <= 0.0f) {
+            CHARGE_PROGRESS.remove(playerId);
+        } else {
+            CHARGE_PROGRESS.put(playerId, clamped);
+        }
+    }
+
+    public static float getChargeProgress(UUID playerId) {
+        if (playerId == null) return 0.0f;
+        return CHARGE_PROGRESS.getOrDefault(playerId, 0.0f);
+    }
+
+    public static void onPlayerDisconnect(ServerPlayer player) {
+        if (player == null) return;
+        UUID uuid = player.getUUID();
+        LAST_ACTION_TIMES.remove(uuid);
+        CHARGE_PROGRESS.remove(uuid);
+
+        if (GrabVillagerConfig.dismountOnDisconnect && isCarryingVillager(player)) {
+            Entity passenger = player.getFirstPassenger();
+            if (passenger != null) {
+                passenger.stopRiding();
+                passenger.setPos(player.getX(), player.getY(), player.getZ());
+                passenger.setDeltaMovement(Vec3.ZERO);
+                passenger.resetFallDistance();
+                passenger.syncVelocity = true;
+                player.level().getChunkSource().sendToTrackingPlayersAndSelf(
+                        player, new ClientboundSetPassengersPacket(player)
+                );
+            }
+        }
+    }
+
+    public static void onPlayerDisconnect(UUID uuid) {
+        if (uuid == null) return;
+        LAST_ACTION_TIMES.remove(uuid);
+        CHARGE_PROGRESS.remove(uuid);
+    }
+
+    public static void clearClientState() {
+        CHARGE_PROGRESS.clear();
+    }
+
+    // --- Entity Queries ---
 
     public static boolean isGrabbable(Entity entity) {
         if (entity == null) return false;
         try {
-            var registryOpt = entity.level().registryAccess().lookup(Registries.ENTITY_TYPE);
-            if (registryOpt.isPresent()) {
-                var tagOpt = registryOpt.get().get(GRABBABLE_TAG);
+            var regOpt = entity.level().registryAccess().lookup(Registries.ENTITY_TYPE);
+            if (regOpt.isPresent()) {
+                var tagOpt = regOpt.get().get(GRABBABLE_TAG);
                 if (tagOpt.isPresent()) {
                     return entity.getType().builtInRegistryHolder().is(GRABBABLE_TAG);
                 }
             }
         } catch (Exception ignored) {}
-        return entity instanceof Villager || entity instanceof WanderingTrader || entity instanceof ZombieVillager || entity instanceof Llama;
-    }
-
-    public static SoundEvent getSurpriseSound(Entity entity) {
-        if (entity instanceof LivingEntity living && living.isBaby() && (entity instanceof Villager || entity instanceof ZombieVillager)) {
-            return SoundEvents.VILLAGER_CELEBRATE;
-        }
-        if (entity instanceof Llama) return SoundEvents.LLAMA_AMBIENT;
-        if (entity instanceof ZombieVillager) return SoundEvents.ZOMBIE_VILLAGER_AMBIENT;
-        if (entity instanceof WanderingTrader) return SoundEvents.WANDERING_TRADER_NO;
-        return SoundEvents.VILLAGER_NO;
-    }
-
-    public static SoundEvent getThrowSound(Entity entity) {
-        if (entity instanceof LivingEntity living && living.isBaby() && (entity instanceof Villager || entity instanceof ZombieVillager)) {
-            return SoundEvents.VILLAGER_CELEBRATE;
-        }
-        if (entity instanceof Llama) return SoundEvents.LLAMA_HURT;
-        if (entity instanceof ZombieVillager) return SoundEvents.ZOMBIE_VILLAGER_HURT;
-        if (entity instanceof WanderingTrader) return SoundEvents.WANDERING_TRADER_HURT;
-        return SoundEvents.VILLAGER_NO;
-    }
-
-    public static SoundEvent getFlightSound(Entity entity) {
-        if (entity instanceof LivingEntity living && living.isBaby() && (entity instanceof Villager || entity instanceof ZombieVillager)) {
-            return SoundEvents.VILLAGER_CELEBRATE;
-        }
-        if (entity instanceof Llama) return SoundEvents.LLAMA_AMBIENT;
-        if (entity instanceof ZombieVillager) return SoundEvents.ZOMBIE_VILLAGER_AMBIENT;
-        if (entity instanceof WanderingTrader) return SoundEvents.WANDERING_TRADER_NO;
-        return SoundEvents.VILLAGER_NO;
-    }
-
-    public static SoundEvent getLandingSound(Entity entity) {
-        if (entity instanceof LivingEntity living && living.isBaby() && (entity instanceof Villager || entity instanceof ZombieVillager)) {
-            return SoundEvents.VILLAGER_YES;
-        }
-        if (entity instanceof Llama) return SoundEvents.LLAMA_AMBIENT;
-        if (entity instanceof ZombieVillager) return SoundEvents.ZOMBIE_VILLAGER_AMBIENT;
-        if (entity instanceof WanderingTrader) return SoundEvents.WANDERING_TRADER_YES;
-        return SoundEvents.VILLAGER_YES;
+        return entity instanceof Villager
+                || entity instanceof WanderingTrader
+                || entity instanceof ZombieVillager
+                || entity instanceof Llama;
     }
 
     public static boolean isCarryingVillager(Player player) {
@@ -105,76 +122,99 @@ public class GrabVillagerLogic {
     }
 
     public static boolean shouldBlockActions(Player player) {
-        return isCarryingVillager(player) && !GrabVillagerConfig.getEffectiveAllowTools();
+        return isCarryingVillager(player) && !GrabVillagerConfig.allowTools;
     }
 
     public static boolean isOwnPassenger(Player player, Entity target) {
         return player.hasPassenger(target);
     }
 
+    // --- Audio Helper ---
+
+    public static void playModSound(Level level, double x, double y, double z,
+                                    SoundEvent sound, SoundSource source, float volume, float pitch) {
+        if (!GrabVillagerConfig.enableSounds || GrabVillagerConfig.soundVolume <= 0.001f || sound == null) {
+            return;
+        }
+        level.playSound(null, x, y, z, sound, source, volume * GrabVillagerConfig.soundVolume, pitch);
+    }
+
+    // --- Core Grab, Place & Throw Actions ---
+
     public static InteractionResult tryGrab(Player player, Entity target, InteractionHand hand) {
-        if (hand == InteractionHand.MAIN_HAND && isGrabbable(target)) {
+        if (!isGrabbable(target)) {
+            return InteractionResult.PASS;
+        }
 
-            // Shift is required to pick up, otherwise allow normal interaction (trading)
-            if (!player.isCrouching() && !player.isShiftKeyDown()) {
-                return InteractionResult.PASS;
+        boolean sneakOk = !GrabVillagerConfig.requireSneakToGrab
+                || player.isCrouching()
+                || player.isShiftKeyDown();
+
+        if (!sneakOk) {
+            return InteractionResult.PASS;
+        }
+
+        if (player.isSpectator() || player.isSleeping() || player.isFallFlying() || player.getVehicle() != null) {
+            return InteractionResult.PASS;
+        }
+        if (target.isRemoved() || !target.isAlive()) {
+            return InteractionResult.PASS;
+        }
+        if (player.distanceToSqr(target) > 25.0) {
+            return InteractionResult.PASS;
+        }
+        if (!player.getPassengers().isEmpty()) {
+            return InteractionResult.PASS;
+        }
+
+        // Block off-hand so held items (buckets, torches, food) do not double-trigger when grabbing
+        if (hand == InteractionHand.OFF_HAND) {
+            return InteractionResult.FAIL;
+        }
+
+        // Respect area protection / claims
+        if (!player.level().mayInteract(player, target.blockPosition())) {
+            return InteractionResult.FAIL;
+        }
+        if (target.getVehicle() != null && !player.level().mayInteract(player, target.getVehicle().blockPosition())) {
+            return InteractionResult.FAIL;
+        }
+
+        if (!player.level().isClientSide()) {
+            if (target.getVehicle() != null) {
+                target.stopRiding();
             }
-
-            // Basic safety checks: spectator, sleeping/flying/riding, dead/removed target, or out of range
-            if (player.isSpectator() || player.isSleeping() || player.isFallFlying() || player.getVehicle() != null) {
-                return InteractionResult.PASS;
+            if (target instanceof LivingEntity living && living.isSleeping()) {
+                living.stopSleeping();
             }
-            if (target.isRemoved() || !target.isAlive()) {
-                return InteractionResult.PASS;
-            }
-            if (player.distanceToSqr(target) > 25.0) { // Max 5 blocks
-                return InteractionResult.PASS;
-            }
-
-            // Anti-griefing & claim protection
-            if (!player.level().mayInteract(player, target.blockPosition())) {
-                return InteractionResult.FAIL;
-            }
-            if (target.getVehicle() != null && !player.level().mayInteract(player, target.getVehicle().blockPosition())) {
-                return InteractionResult.FAIL;
-            }
-
-            if (player.getPassengers().isEmpty()) {
-                if (!player.level().isClientSide() && target.getVehicle() != null) {
-                    target.stopRiding();
-                }
-
-                // Extinguish burning zombie villagers immediately
-                if (target.isOnFire()) {
-                    target.clearFire();
-                }
-
-                if (target instanceof Mob mob) {
-                    mob.setTarget(null);
-                }
-
-                boolean success = target.startRiding(player, true, true);
-
-                if (success && !player.level().isClientSide() && player instanceof ServerPlayer serverPlayer) {
-                    ClientboundSetPassengersPacket packet = new ClientboundSetPassengersPacket(player);
-                    serverPlayer.level().getChunkSource().sendToTrackingPlayersAndSelf(player, packet);
-
-                    float surprisePitch = (target instanceof LivingEntity living && living.isBaby()) ? 1.6f : 1.45f;
-                    serverPlayer.level().playSound(null, target.getX(), target.getY(), target.getZ(),
-                            getSurpriseSound(target), target.getSoundSource(), 1.0f, surprisePitch);
-                }
-
-                return success ? InteractionResult.SUCCESS : InteractionResult.PASS;
+            if (target instanceof Leashable leashable && leashable.isLeashed()) {
+                leashable.dropLeash();
             }
         }
-        return InteractionResult.PASS;
+
+        if (target.isOnFire()) {
+            target.clearFire();
+        }
+        if (target instanceof Mob mob) {
+            mob.setTarget(null);
+        }
+
+        boolean success = target.startRiding(player, true, true);
+
+        if (success && !player.level().isClientSide() && player instanceof ServerPlayer serverPlayer) {
+            ClientboundSetPassengersPacket packet = new ClientboundSetPassengersPacket(player);
+            serverPlayer.level().getChunkSource().sendToTrackingPlayersAndSelf(player, packet);
+
+            float pitch = isBabyEntity(target) ? 1.6f : 1.45f;
+            playModSound(serverPlayer.level(), target.getX(), target.getY(), target.getZ(),
+                    getSurpriseSound(target), target.getSoundSource(), 1.0f, pitch);
+        }
+
+        return success ? InteractionResult.SUCCESS : InteractionResult.PASS;
     }
 
     public static InteractionResult tryPlaceInVehicle(Player player, Entity vehicle, InteractionHand hand) {
-        if (hand != InteractionHand.MAIN_HAND) {
-            return InteractionResult.PASS;
-        }
-        if (!isCarryingVillager(player)) {
+        if (!GrabVillagerConfig.allowVehiclePlacement || !isCarryingVillager(player)) {
             return InteractionResult.PASS;
         }
         if (!player.isCrouching() && !player.isShiftKeyDown()) {
@@ -187,7 +227,11 @@ public class GrabVillagerLogic {
             return InteractionResult.PASS;
         }
 
-        // Anti-griefing & claim protection
+        // Prevent off-hand item activation when seating a villager in a vehicle
+        if (hand == InteractionHand.OFF_HAND) {
+            return InteractionResult.FAIL;
+        }
+
         if (!player.level().mayInteract(player, vehicle.blockPosition())) {
             return InteractionResult.FAIL;
         }
@@ -197,9 +241,13 @@ public class GrabVillagerLogic {
             return InteractionResult.PASS;
         }
 
-        // Verify the vehicle can accept this passenger BEFORE dismounting (prevents glitches on ChestMinecart / full Boat)
+        // Check vehicle capacity BEFORE dismounting to prevent glitches on ChestMinecarts / full Boats
         if (vehicle instanceof IEntityPassengerCheck check && !check.grabvillager$canAcceptPassenger(passenger)) {
-            return InteractionResult.PASS;
+            if (!player.level().isClientSide()) {
+                playModSound(player.level(), vehicle.getX(), vehicle.getY(), vehicle.getZ(),
+                        SoundEvents.NOTE_BLOCK_BASS.value(), SoundSource.BLOCKS, 0.5f, 0.7f);
+            }
+            return InteractionResult.FAIL;
         }
 
         if (player.level().isClientSide()) {
@@ -211,26 +259,27 @@ public class GrabVillagerLogic {
 
         if (success) {
             if (player instanceof ServerPlayer serverPlayer) {
-                ClientboundSetPassengersPacket playerPacket = new ClientboundSetPassengersPacket(player);
-                serverPlayer.level().getChunkSource().sendToTrackingPlayersAndSelf(player, playerPacket);
+                GrabVillager.broadcastCharge(serverPlayer, 0.0f, false);
 
-                ClientboundSetPassengersPacket vehiclePacket = new ClientboundSetPassengersPacket(vehicle);
-                serverPlayer.level().getChunkSource().sendToTrackingPlayersAndSelf(vehicle, vehiclePacket);
+                serverPlayer.level().getChunkSource().sendToTrackingPlayersAndSelf(
+                        player, new ClientboundSetPassengersPacket(player)
+                );
+                serverPlayer.level().getChunkSource().sendToTrackingPlayersAndSelf(
+                        vehicle, new ClientboundSetPassengersPacket(vehicle)
+                );
 
-                float pitch = (passenger instanceof LivingEntity living && living.isBaby()) ? 1.65f : 1.0f;
-                serverPlayer.level().playSound(null, vehicle.getX(), vehicle.getY(), vehicle.getZ(),
+                float pitch = isBabyEntity(passenger) ? 1.65f : 1.0f;
+                playModSound(serverPlayer.level(), vehicle.getX(), vehicle.getY(), vehicle.getZ(),
                         getLandingSound(passenger), passenger.getSoundSource(), 1.0f, pitch);
             }
             return InteractionResult.SUCCESS;
-        } else {
-            // Re-mount passenger onto player and re-sync packet if vehicle unexpectedly rejected
-            passenger.startRiding(player, true, true);
-            if (player instanceof ServerPlayer serverPlayer) {
-                ClientboundSetPassengersPacket playerPacket = new ClientboundSetPassengersPacket(player);
-                serverPlayer.level().getChunkSource().sendToTrackingPlayersAndSelf(player, playerPacket);
-            }
-            return InteractionResult.FAIL;
         }
+
+        // Safety re-attach if seating unexpectedly failed
+        passenger.startRiding(player, true, true);
+        playModSound(player.level(), vehicle.getX(), vehicle.getY(), vehicle.getZ(),
+                SoundEvents.NOTE_BLOCK_BASS.value(), SoundSource.BLOCKS, 0.5f, 0.7f);
+        return InteractionResult.FAIL;
     }
 
     public static void handleDropOrThrow(ServerPlayer player, boolean isThrow, float charge) {
@@ -242,54 +291,54 @@ public class GrabVillagerLogic {
             return;
         }
 
-        // Rate-limiting (200ms cooldown)
+        // Rate-limit drop/throw packets
         long now = System.currentTimeMillis();
         Long lastTime = LAST_ACTION_TIMES.get(player.getUUID());
-        if (lastTime != null && now - lastTime < 200) {
+        if (lastTime != null && now - lastTime < ACTION_COOLDOWN_MS) {
             return;
         }
         LAST_ACTION_TIMES.put(player.getUUID(), now);
 
+        if (!GrabVillagerConfig.enableThrowing) {
+            isThrow = false;
+        }
         charge = Math.max(0.0f, Math.min(1.0f, charge));
 
         Entity passenger = player.getFirstPassenger();
         Vec3 look = player.getLookAngle();
 
         passenger.stopRiding();
+        player.level().getChunkSource().sendToTrackingPlayersAndSelf(
+                player, new ClientboundSetPassengersPacket(player)
+        );
 
-        ClientboundSetPassengersPacket passPacket = new ClientboundSetPassengersPacket(player);
-        player.level().getChunkSource().sendToTrackingPlayersAndSelf(player, passPacket);
-
-        // Anti-noclip raycast
+        // Raycast ahead to prevent clipping into blocks
         Vec3 eyePos = player.getEyePosition();
         Vec3 targetPos = eyePos.add(look.scale(0.8));
-        HitResult hit = player.level().clip(new ClipContext(eyePos, targetPos, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
-        Vec3 dropPos;
-        if (hit.getType() != HitResult.Type.MISS) {
-            dropPos = hit.getLocation().subtract(look.scale(0.2));
-        } else {
-            dropPos = targetPos;
-        }
+        HitResult hit = player.level().clip(new ClipContext(
+                eyePos, targetPos, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player
+        ));
+        Vec3 dropPos = hit.getType() != HitResult.Type.MISS
+                ? hit.getLocation().subtract(look.scale(0.2))
+                : targetPos;
 
-        // Claim protection for drop position
+        // Fallback to player position if target block is protected
         BlockPos dropBlockPos = BlockPos.containing(dropPos);
         if (!player.level().mayInteract(player, dropBlockPos)) {
             passenger.setPos(player.getX(), player.getY(), player.getZ());
             passenger.setDeltaMovement(Vec3.ZERO);
             passenger.syncVelocity = true;
             passenger.setOnGround(true);
-            ClientboundSetEntityMotionPacket motionPacket = new ClientboundSetEntityMotionPacket(passenger);
-            player.level().getChunkSource().sendToTrackingPlayersAndSelf(passenger, motionPacket);
+            player.level().getChunkSource().sendToTrackingPlayersAndSelf(
+                    passenger, new ClientboundSetEntityMotionPacket(passenger)
+            );
             return;
         }
 
-        double spawnX = dropPos.x;
         double spawnY = Math.max(player.getY(), dropPos.y - (passenger.getBbHeight() * 0.5));
-        double spawnZ = dropPos.z;
+        passenger.setPos(dropPos.x, spawnY, dropPos.z);
 
-        passenger.setPos(spawnX, spawnY, spawnZ);
-
-        // Anti-suffocation check
+        // Fallback to player position if entity would suffocate in a wall
         if (!player.level().noCollision(passenger, passenger.getBoundingBox())) {
             passenger.setPos(player.getX(), player.getY(), player.getZ());
         }
@@ -316,21 +365,75 @@ public class GrabVillagerLogic {
                     thrownVillager.grabvillager$setThrower(player.getUUID());
                 }
 
-                float throwPitch = (passenger instanceof LivingEntity living && living.isBaby()) ? 1.5f + (charge * 0.3f) : 1.2f + (charge * 0.3f);
-                player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
-                        getThrowSound(passenger), passenger.getSoundSource(),
-                        1.0f, throwPitch);
+                float throwPitch = (isBabyEntity(passenger) ? 1.5f : 1.2f) + (charge * 0.3f);
+                playModSound(player.level(), player.getX(), player.getY(), player.getZ(),
+                        getThrowSound(passenger), passenger.getSoundSource(), 1.0f, throwPitch);
+
+                if (GrabVillagerConfig.enableThrowWhoosh) {
+                    playModSound(player.level(), player.getX(), player.getY(), player.getZ(),
+                            SoundEvents.WIND_CHARGE_THROW, SoundSource.PLAYERS,
+                            0.55f + (0.35f * charge), 0.85f + (0.35f * charge));
+                }
             }
         }
 
         if (!isThrow) {
             passenger.setDeltaMovement(Vec3.ZERO);
+            passenger.resetFallDistance();
+            playModSound(player.level(), passenger.getX(), passenger.getY(), passenger.getZ(),
+                    SoundEvents.WOOL_PLACE, SoundSource.PLAYERS, 0.6f, 0.95f);
+            float dropPitch = isBabyEntity(passenger) ? 1.5f : 0.95f;
+            playModSound(player.level(), passenger.getX(), passenger.getY(), passenger.getZ(),
+                    getLandingSound(passenger), passenger.getSoundSource(), 0.65f, dropPitch);
         }
 
         passenger.syncVelocity = true;
         passenger.setOnGround(false);
 
-        ClientboundSetEntityMotionPacket motionPacket = new ClientboundSetEntityMotionPacket(passenger);
-        player.level().getChunkSource().sendToTrackingPlayersAndSelf(passenger, motionPacket);
+        player.level().getChunkSource().sendToTrackingPlayersAndSelf(
+                passenger, new ClientboundSetEntityMotionPacket(passenger)
+        );
+    }
+
+    // --- Sound Helpers ---
+
+    private static boolean isBabyEntity(Entity entity) {
+        return entity instanceof LivingEntity living && living.isBaby();
+    }
+
+    private static boolean isBabyVillager(Entity entity) {
+        return isBabyEntity(entity) && (entity instanceof Villager || entity instanceof ZombieVillager);
+    }
+
+    public static SoundEvent getSurpriseSound(Entity entity) {
+        if (isBabyVillager(entity)) return SoundEvents.VILLAGER_CELEBRATE;
+        if (entity instanceof Llama) return SoundEvents.LLAMA_AMBIENT;
+        if (entity instanceof ZombieVillager) return SoundEvents.ZOMBIE_VILLAGER_AMBIENT;
+        if (entity instanceof WanderingTrader) return SoundEvents.WANDERING_TRADER_NO;
+        return SoundEvents.VILLAGER_NO;
+    }
+
+    public static SoundEvent getThrowSound(Entity entity) {
+        if (isBabyVillager(entity)) return SoundEvents.VILLAGER_CELEBRATE;
+        if (entity instanceof Llama) return SoundEvents.LLAMA_HURT;
+        if (entity instanceof ZombieVillager) return SoundEvents.ZOMBIE_VILLAGER_HURT;
+        if (entity instanceof WanderingTrader) return SoundEvents.WANDERING_TRADER_HURT;
+        return SoundEvents.VILLAGER_NO;
+    }
+
+    public static SoundEvent getFlightSound(Entity entity) {
+        if (isBabyVillager(entity)) return SoundEvents.VILLAGER_CELEBRATE;
+        if (entity instanceof Llama) return SoundEvents.LLAMA_AMBIENT;
+        if (entity instanceof ZombieVillager) return SoundEvents.ZOMBIE_VILLAGER_AMBIENT;
+        if (entity instanceof WanderingTrader) return SoundEvents.WANDERING_TRADER_NO;
+        return SoundEvents.VILLAGER_NO;
+    }
+
+    public static SoundEvent getLandingSound(Entity entity) {
+        if (isBabyVillager(entity)) return SoundEvents.VILLAGER_YES;
+        if (entity instanceof Llama) return SoundEvents.LLAMA_AMBIENT;
+        if (entity instanceof ZombieVillager) return SoundEvents.ZOMBIE_VILLAGER_AMBIENT;
+        if (entity instanceof WanderingTrader) return SoundEvents.WANDERING_TRADER_YES;
+        return SoundEvents.VILLAGER_YES;
     }
 }
