@@ -99,6 +99,12 @@ public class GrabVillagerLogic {
         level.playSound(null, x, y, z, sound, source, volume * GrabVillagerConfig.soundVolume, pitch);
     }
 
+    public static void playMobVoice(Level level, double x, double y, double z,
+                                    SoundEvent sound, SoundSource source, float volume, float pitch) {
+        if (!GrabVillagerConfig.enableMobVoices) return;
+        playModSound(level, x, y, z, sound, source, volume, pitch);
+    }
+
     public static boolean isGrabbable(Entity entity) {
         if (entity == null) return false;
         try {
@@ -116,8 +122,16 @@ public class GrabVillagerLogic {
                 || entity instanceof Llama;
     }
 
+    public static Entity getCarriedEntity(Player player) {
+        if (player == null) return null;
+        for (Entity passenger : player.getPassengers()) {
+            if (isGrabbable(passenger)) return passenger;
+        }
+        return null;
+    }
+
     public static boolean isCarryingVillager(Player player) {
-        return !player.getPassengers().isEmpty() && isGrabbable(player.getFirstPassenger());
+        return getCarriedEntity(player) != null;
     }
 
     public static boolean shouldBlockActions(Player player) {
@@ -170,7 +184,7 @@ public class GrabVillagerLogic {
                     player, new ClientboundSetPassengersPacket(player)
             );
             float pitch = isBabyEntity(target) ? 1.6f : 1.45f;
-            playModSound(serverPlayer.level(), target.getX(), target.getY(), target.getZ(),
+            playMobVoice(serverPlayer.level(), target.getX(), target.getY(), target.getZ(),
                     getSurpriseSound(target), target.getSoundSource(), 1.0f, pitch);
         }
         return success ? InteractionResult.SUCCESS : InteractionResult.PASS;
@@ -204,7 +218,7 @@ public class GrabVillagerLogic {
                 setChargeProgress(serverPlayer.getUUID(), 0.0f);
                 serverPlayer.serverLevel().getChunkSource().broadcastAndSend(player, new ClientboundSetPassengersPacket(player));
                 serverPlayer.serverLevel().getChunkSource().broadcastAndSend(vehicle, new ClientboundSetPassengersPacket(vehicle));
-                playModSound(serverPlayer.level(), vehicle.getX(), vehicle.getY(), vehicle.getZ(),
+                playMobVoice(serverPlayer.level(), vehicle.getX(), vehicle.getY(), vehicle.getZ(),
                         getLandingSound(passenger), passenger.getSoundSource(), 1.0f, isBabyEntity(passenger) ? 1.65f : 1.0f);
             }
             return InteractionResult.SUCCESS;
@@ -274,7 +288,7 @@ public class GrabVillagerLogic {
                     thrownVillager.grabvillager$setThrownTicks(100);
                     thrownVillager.grabvillager$setThrower(player.getUUID());
                 }
-                playModSound(player.level(), player.getX(), player.getY(), player.getZ(),
+                playMobVoice(player.level(), player.getX(), player.getY(), player.getZ(),
                         getThrowSound(passenger), passenger.getSoundSource(), 1.0f, (isBabyEntity(passenger) ? 1.5f : 1.2f) + (charge * 0.3f));
                 if (GrabVillagerConfig.enableThrowWhoosh) {
                     playModSound(player.level(), player.getX(), player.getY(), player.getZ(),
@@ -289,7 +303,7 @@ public class GrabVillagerLogic {
             passenger.resetFallDistance();
             playModSound(player.level(), passenger.getX(), passenger.getY(), passenger.getZ(),
                     SoundEvents.WOOL_PLACE, SoundSource.PLAYERS, 0.6f, 0.95f);
-            playModSound(player.level(), passenger.getX(), passenger.getY(), passenger.getZ(),
+            playMobVoice(player.level(), passenger.getX(), passenger.getY(), passenger.getZ(),
                     getLandingSound(passenger), passenger.getSoundSource(), 0.65f, isBabyEntity(passenger) ? 1.5f : 0.95f);
         }
 
@@ -303,7 +317,9 @@ public class GrabVillagerLogic {
     }
 
     private static boolean isBabyVillager(Entity entity) {
-        return isBabyEntity(entity) && (entity instanceof Villager || entity instanceof ZombieVillager);
+        return GrabVillagerConfig.babyThrowCelebration
+                && isBabyEntity(entity)
+                && (entity instanceof Villager || entity instanceof ZombieVillager);
     }
 
     public static SoundEvent getSurpriseSound(Entity entity) {

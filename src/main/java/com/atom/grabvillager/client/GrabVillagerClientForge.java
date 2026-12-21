@@ -50,6 +50,7 @@ public class GrabVillagerClientForge {
         if (!mc.isLocalServer()) {
             GrabVillagerConfig.applyServerSync(
                     msg.throwMultiplier,
+                    msg.chargeTimeTicks,
                     msg.allowTools,
                     msg.enableThrowing,
                     msg.requireSneakToGrab,
@@ -57,7 +58,9 @@ public class GrabVillagerClientForge {
                     msg.allowCatchMechanic,
                     msg.allowSoftBounce,
                     msg.protectCarriedFromAggro,
-                    msg.dismountOnDisconnect
+                    msg.dismountOnDisconnect,
+                    msg.protectZombieSunburn,
+                    msg.babyThrowCelebration
             );
         }
     }

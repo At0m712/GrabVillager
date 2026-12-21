@@ -128,7 +128,7 @@ public abstract class VillagerFlightMixin extends Entity implements IThrownVilla
                         serverLevel.sendParticles(ParticleTypes.HEART, catcher.getX(), catcher.getY() + 1.5, catcher.getZ(), 3, 0.2, 0.2, 0.2, 0.02);
                         GrabVillagerLogic.playModSound(serverLevel, catcher.getX(), catcher.getY(), catcher.getZ(),
                                 SoundEvents.ITEM_PICKUP, catcher.getSoundSource(), 1.0f, 1.2f);
-                        GrabVillagerLogic.playModSound(serverLevel, catcher.getX(), catcher.getY(), catcher.getZ(),
+                        GrabVillagerLogic.playMobVoice(serverLevel, catcher.getX(), catcher.getY(), catcher.getZ(),
                                 GrabVillagerLogic.getLandingSound(this), this.getSoundSource(), 1.0f, isBaby ? 1.6f : 1.3f);
                         return;
                     }
@@ -137,7 +137,7 @@ public abstract class VillagerFlightMixin extends Entity implements IThrownVilla
 
             serverLevel.sendParticles(ParticleTypes.CLOUD, this.getX(), this.getY() + 0.4, this.getZ(), 2, 0.08, 0.08, 0.08, 0.01);
             serverLevel.sendParticles(ParticleTypes.CRIT, this.getX(), this.getY() + 0.5, this.getZ(), 1, 0.08, 0.08, 0.08, 0.04);
-            if (isBaby) {
+            if (isBaby && GrabVillagerConfig.babyThrowCelebration) {
                 serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER, this.getX(), this.getY() + 0.4, this.getZ(), 2, 0.12, 0.12, 0.12, 0.02);
                 if (this.random.nextFloat() < 0.35f) {
                     serverLevel.sendParticles(ParticleTypes.HEART, this.getX(), this.getY() + 0.5, this.getZ(), 1, 0.08, 0.08, 0.08, 0.01);
@@ -151,7 +151,7 @@ public abstract class VillagerFlightMixin extends Entity implements IThrownVilla
                 float pitch = isBaby
                         ? 1.5f + (this.random.nextFloat() * 0.3f)
                         : Math.max(0.55f, 1.4f - (Math.min(1.0f, (100 - this.grabvillager$thrownTicks) / 75.0f) * 0.8f));
-                GrabVillagerLogic.playModSound(serverLevel, this.getX(), this.getY(), this.getZ(),
+                GrabVillagerLogic.playMobVoice(serverLevel, this.getX(), this.getY(), this.getZ(),
                         GrabVillagerLogic.getFlightSound(this), this.getSoundSource(), 0.9f, pitch);
             }
 
@@ -200,13 +200,13 @@ public abstract class VillagerFlightMixin extends Entity implements IThrownVilla
                 this.setOnGround(false);
                 serverLevel.getChunkSource().broadcastAndSend(this, new ClientboundSetEntityMotionPacket(this));
                 this.grabvillager$thrownTicks = Math.max(this.grabvillager$thrownTicks, 15);
-                GrabVillagerLogic.playModSound(serverLevel, this.getX(), this.getY(), this.getZ(),
+                GrabVillagerLogic.playMobVoice(serverLevel, this.getX(), this.getY(), this.getZ(),
                         GrabVillagerLogic.getLandingSound(this), this.getSoundSource(), 0.9f, isBaby ? 1.65f : 1.15f);
             } else {
                 this.resetFallDistance();
                 serverLevel.sendParticles(ParticleTypes.POOF, this.getX(), this.getY() + 0.2, this.getZ(), 6, 0.2, 0.05, 0.2, 0.03);
-                if (isBaby) serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER, this.getX(), this.getY() + 0.3, this.getZ(), 6, 0.15, 0.15, 0.15, 0.02);
-                GrabVillagerLogic.playModSound(serverLevel, this.getX(), this.getY(), this.getZ(),
+                if (isBaby && GrabVillagerConfig.babyThrowCelebration) serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER, this.getX(), this.getY() + 0.3, this.getZ(), 6, 0.15, 0.15, 0.15, 0.02);
+                GrabVillagerLogic.playMobVoice(serverLevel, this.getX(), this.getY(), this.getZ(),
                         GrabVillagerLogic.getLandingSound(this), this.getSoundSource(), 1.0f, isBaby ? 1.6f : 1.1f);
                 this.grabvillager$endFlight();
             }

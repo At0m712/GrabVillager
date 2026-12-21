@@ -46,6 +46,7 @@ public class GrabVillagerForge {
                     PacketDistributor.PLAYER.with(() -> serverPlayer),
                     new ConfigSyncPacket(
                             GrabVillagerConfig.throwMultiplier,
+                            GrabVillagerConfig.chargeTimeTicks,
                             GrabVillagerConfig.allowTools,
                             GrabVillagerConfig.enableThrowing,
                             GrabVillagerConfig.requireSneakToGrab,
@@ -53,7 +54,9 @@ public class GrabVillagerForge {
                             GrabVillagerConfig.allowCatchMechanic,
                             GrabVillagerConfig.allowSoftBounce,
                             GrabVillagerConfig.protectCarriedFromAggro,
-                            GrabVillagerConfig.dismountOnDisconnect
+                            GrabVillagerConfig.dismountOnDisconnect,
+                            GrabVillagerConfig.protectZombieSunburn,
+                            GrabVillagerConfig.babyThrowCelebration
                     )
             );
         }
