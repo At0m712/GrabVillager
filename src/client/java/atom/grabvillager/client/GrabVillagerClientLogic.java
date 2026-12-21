@@ -64,7 +64,7 @@ public class GrabVillagerClientLogic {
         int ticks = THROW_ANIM_TICKS.getOrDefault(playerId, 0);
         if (ticks <= 0) return -1.0f;
         float smoothTicks = Math.max(0.0f, ticks - partialTick);
-        return Mth.clamp(1.0f - (smoothTicks / (float) MAX_THROW_ANIM_TICKS), 0.0f, 1.0f);
+        return Math.clamp(1.0f - (smoothTicks / (float) MAX_THROW_ANIM_TICKS), 0.0f, 1.0f);
     }
 
     public static void triggerThrowAnim(UUID playerId) {
@@ -156,7 +156,7 @@ public class GrabVillagerClientLogic {
 
         if (isDown) {
             ticksHeld++;
-            chargeProgress = Math.min(1.0f, ticksHeld / 20.0f);
+            chargeProgress = Math.min(1.0f, ticksHeld / (float) Math.max(1, GrabVillagerConfig.chargeTimeTicks));
 
             // Subtle "ding" when throw charge hits 100%
             if (chargeProgress >= 1.0f && !playedFullChargeDing) {
