@@ -107,7 +107,7 @@ publishMods {
 	}
 
 	modrinth {
-		displayName = "${project.name} ${project.mod_version}"
+		displayName = "Grab Villager Fabric ${project.mod_version}"
 		projectId = project.modrinth_id
 		accessToken = providers.environmentVariable("MODRINTH_TOKEN")
 
