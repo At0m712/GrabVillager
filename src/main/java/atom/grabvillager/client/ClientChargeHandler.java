@@ -156,7 +156,7 @@ public class ClientChargeHandler {
 
         if (isDown) {
             ticksHeld++;
-            chargeProgress = Math.min(1.0f, ticksHeld / 20.0f);
+            chargeProgress = Math.min(1.0f, ticksHeld / (float) Math.max(1, GrabVillagerConfig.chargeTimeTicks));
 
             // Subtle "ding" when throw charge hits 100%
             if (chargeProgress >= 1.0f && !playedFullChargeDing) {

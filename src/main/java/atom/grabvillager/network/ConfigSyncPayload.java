@@ -6,9 +6,10 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 
-// Syncs all authoritative server gameplay rules to connecting clients
+// Syncs all 12 authoritative server gameplay rules to connecting clients
 public record ConfigSyncPayload(
         float throwMultiplier,
+        int chargeTimeTicks,
         boolean allowTools,
         boolean enableThrowing,
         boolean requireSneakToGrab,
@@ -16,7 +17,9 @@ public record ConfigSyncPayload(
         boolean allowCatchMechanic,
         boolean allowSoftBounce,
         boolean protectCarriedFromAggro,
-        boolean dismountOnDisconnect
+        boolean dismountOnDisconnect,
+        boolean protectZombieSunburn,
+        boolean babyThrowCelebration
 ) implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<ConfigSyncPayload> PACKET_ID =
@@ -25,6 +28,7 @@ public record ConfigSyncPayload(
     public static final StreamCodec<RegistryFriendlyByteBuf, ConfigSyncPayload> PACKET_CODEC = StreamCodec.of(
             (buf, p) -> {
                 buf.writeFloat(p.throwMultiplier());
+                buf.writeVarInt(p.chargeTimeTicks());
                 buf.writeBoolean(p.allowTools());
                 buf.writeBoolean(p.enableThrowing());
                 buf.writeBoolean(p.requireSneakToGrab());
@@ -33,9 +37,14 @@ public record ConfigSyncPayload(
                 buf.writeBoolean(p.allowSoftBounce());
                 buf.writeBoolean(p.protectCarriedFromAggro());
                 buf.writeBoolean(p.dismountOnDisconnect());
+                buf.writeBoolean(p.protectZombieSunburn());
+                buf.writeBoolean(p.babyThrowCelebration());
             },
             buf -> new ConfigSyncPayload(
                     buf.readFloat(),
+                    buf.readVarInt(),
+                    buf.readBoolean(),
+                    buf.readBoolean(),
                     buf.readBoolean(),
                     buf.readBoolean(),
                     buf.readBoolean(),

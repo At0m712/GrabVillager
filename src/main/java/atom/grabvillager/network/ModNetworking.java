@@ -53,6 +53,7 @@ public class ModNetworking {
     public static void sendConfig(ServerPlayer player) {
         ServerPlayNetworking.send(player, new ConfigSyncPayload(
                 GrabVillagerConfig.throwMultiplier,
+                GrabVillagerConfig.chargeTimeTicks,
                 GrabVillagerConfig.allowTools,
                 GrabVillagerConfig.enableThrowing,
                 GrabVillagerConfig.requireSneakToGrab,
@@ -60,7 +61,9 @@ public class ModNetworking {
                 GrabVillagerConfig.allowCatchMechanic,
                 GrabVillagerConfig.allowSoftBounce,
                 GrabVillagerConfig.protectCarriedFromAggro,
-                GrabVillagerConfig.dismountOnDisconnect
+                GrabVillagerConfig.dismountOnDisconnect,
+                GrabVillagerConfig.protectZombieSunburn,
+                GrabVillagerConfig.babyThrowCelebration
         ));
     }
 
