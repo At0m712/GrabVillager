@@ -62,8 +62,6 @@
   "text.grabvillager.config.showChargeBar.tooltip": "Displays the throw power gauge while charging.",
   "text.grabvillager.config.showChargePercent": "Show %",
   "text.grabvillager.config.showChargePercent.tooltip": "Displays the numeric percentage (or MAX!) next to the gauge.",
-  "text.grabvillager.config.showTrajectoryPreview": "Arc Preview",
-  "text.grabvillager.config.showTrajectoryPreview.tooltip": "Draws a dotted parabolic spark arc while charging a throw.",
   "text.grabvillager.config.barStyle": "Style",
   "text.grabvillager.config.barStyle.tooltip": "Switch between Classic, Segmented, Pill, Minimal, or Ring.",
   "text.grabvillager.config.barColorIndex": "Color",
