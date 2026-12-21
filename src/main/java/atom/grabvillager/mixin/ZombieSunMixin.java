@@ -1,5 +1,6 @@
 package atom.grabvillager.mixin;
 
+import atom.grabvillager.config.GrabVillagerConfig;
 import atom.grabvillager.core.GrabManager;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.entity.player.Player;
@@ -14,6 +15,7 @@ public abstract class ZombieSunMixin {
     // Prevent carried zombie villagers from burning in sunlight
     @Inject(method = "isSunSensitive", at = @At("HEAD"), cancellable = true)
     private void grabvillager$noSunburnWhenCarried(CallbackInfoReturnable<Boolean> cir) {
+        if (!GrabVillagerConfig.protectZombieSunburn) return;
         Zombie self = (Zombie) (Object) this;
         if (self.getVehicle() instanceof Player && GrabManager.isGrabbable(self)) {
             cir.setReturnValue(false);

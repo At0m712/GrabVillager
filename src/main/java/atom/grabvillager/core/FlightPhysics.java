@@ -120,7 +120,7 @@ public class FlightPhysics {
         GrabManager.playModSound(level, catcher.getX(), catcher.getY(), catcher.getZ(),
                 SoundEvents.ITEM_PICKUP, catcher.getSoundSource(), 1.0f, 1.2f);
         float catchPitch = isBaby ? 1.6f : 1.3f;
-        GrabManager.playModSound(level, catcher.getX(), catcher.getY(), catcher.getZ(),
+        GrabManager.playMobVoice(level, catcher.getX(), catcher.getY(), catcher.getZ(),
                 GrabManager.getLandingSound(entity), entity.getSoundSource(), 1.0f, catchPitch);
         return true;
     }
@@ -178,7 +178,7 @@ public class FlightPhysics {
         );
 
         float pitch = isBaby ? 1.65f : 1.15f;
-        GrabManager.playModSound(level, x, y, z,
+        GrabManager.playMobVoice(level, x, y, z,
                 GrabManager.getLandingSound(entity), entity.getSoundSource(), 0.9f, pitch);
         return true;
     }
@@ -201,7 +201,7 @@ public class FlightPhysics {
         level.sendParticles(ParticleTypes.CLOUD, x, y + 0.4, z, 2, 0.08, 0.08, 0.08, 0.01);
         level.sendParticles(ParticleTypes.CRIT, x, y + 0.5, z, 1, 0.08, 0.08, 0.08, 0.04);
 
-        if (isBaby) {
+        if (isBaby && atom.grabvillager.config.GrabVillagerConfig.babyThrowCelebration) {
             level.sendParticles(ParticleTypes.HAPPY_VILLAGER, x, y + 0.4, z, 2, 0.12, 0.12, 0.12, 0.02);
             if (random.nextFloat() < 0.35f) {
                 level.sendParticles(ParticleTypes.HEART, x, y + 0.5, z, 1, 0.08, 0.08, 0.08, 0.01);
@@ -221,7 +221,7 @@ public class FlightPhysics {
             pitch = Math.max(0.55f, 1.4f - (progress * 0.8f));
         }
 
-        GrabManager.playModSound(level, entity.getX(), entity.getY(), entity.getZ(),
+        GrabManager.playMobVoice(level, entity.getX(), entity.getY(), entity.getZ(),
                 GrabManager.getFlightSound(entity), entity.getSoundSource(), 0.9f, pitch);
     }
 
@@ -232,12 +232,12 @@ public class FlightPhysics {
         double z = entity.getZ();
 
         level.sendParticles(ParticleTypes.POOF, x, y + 0.2, z, 6, 0.2, 0.05, 0.2, 0.03);
-        if (isBaby) {
+        if (isBaby && atom.grabvillager.config.GrabVillagerConfig.babyThrowCelebration) {
             level.sendParticles(ParticleTypes.HAPPY_VILLAGER, x, y + 0.3, z, 6, 0.15, 0.15, 0.15, 0.02);
         }
 
         float pitch = isBaby ? 1.6f : 1.1f;
-        GrabManager.playModSound(level, x, y, z,
+        GrabManager.playMobVoice(level, x, y, z,
                 GrabManager.getLandingSound(entity), entity.getSoundSource(), 1.0f, pitch);
     }
 }
