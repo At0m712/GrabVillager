@@ -1,9 +1,11 @@
 package com.atom.grabvillager.network;
 
+import com.atom.grabvillager.config.GrabVillagerConfig;
 import com.atom.grabvillager.logic.GrabVillagerLogic;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkEvent;
+import net.minecraftforge.network.PacketDistributor;
 
 import java.util.function.Supplier;
 
@@ -34,7 +36,14 @@ public class VillagerDropPacket {
         ctx.enqueueWork(() -> {
             ServerPlayer sender = ctx.getSender();
             if (sender != null) {
-                GrabVillagerLogic.handleDropOrThrow(sender, msg.isThrow, msg.charge, msg.multiplier);
+                boolean allowedThrow = msg.isThrow && GrabVillagerConfig.enableThrowing;
+                boolean canThrow = allowedThrow && GrabVillagerLogic.isCarryingVillager(sender);
+                GrabVillagerLogic.handleDropOrThrow(sender, allowedThrow, msg.charge, msg.multiplier);
+                GrabVillagerLogic.setChargeProgress(sender.getUUID(), 0.0f);
+                GrabVillagerNetwork.CHANNEL.send(
+                        PacketDistributor.TRACKING_ENTITY.with(() -> sender),
+                        new ChargeSyncPacket(sender.getUUID(), 0.0f, canThrow)
+                );
             }
         });
         ctx.setPacketHandled(true);

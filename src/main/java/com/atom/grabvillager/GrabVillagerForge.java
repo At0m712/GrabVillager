@@ -44,13 +44,27 @@ public class GrabVillagerForge {
                 && GrabVillagerNetwork.CHANNEL.isRemotePresent(serverPlayer.connection.connection)) {
             GrabVillagerNetwork.CHANNEL.send(
                     PacketDistributor.PLAYER.with(() -> serverPlayer),
-                    new ConfigSyncPacket(GrabVillagerConfig.throwMultiplier, GrabVillagerConfig.allowTools)
+                    new ConfigSyncPacket(
+                            GrabVillagerConfig.throwMultiplier,
+                            GrabVillagerConfig.allowTools,
+                            GrabVillagerConfig.enableThrowing,
+                            GrabVillagerConfig.requireSneakToGrab,
+                            GrabVillagerConfig.allowVehiclePlacement,
+                            GrabVillagerConfig.allowCatchMechanic,
+                            GrabVillagerConfig.allowSoftBounce,
+                            GrabVillagerConfig.protectCarriedFromAggro,
+                            GrabVillagerConfig.dismountOnDisconnect
+                    )
             );
         }
     }
 
     private void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
-        GrabVillagerLogic.onPlayerDisconnect(event.getEntity().getUUID());
+        if (event.getEntity() instanceof ServerPlayer serverPlayer) {
+            GrabVillagerLogic.onPlayerDisconnect(serverPlayer);
+        } else {
+            GrabVillagerLogic.onPlayerDisconnect(event.getEntity().getUUID());
+        }
     }
 
     private void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
@@ -71,7 +85,6 @@ public class GrabVillagerForge {
             return;
         }
 
-        // Targeted placement into vehicles (Minecarts & Boats)
         if (GrabVillagerLogic.isCarryingVillager(player)) {
             InteractionResult vehicleResult = GrabVillagerLogic.tryPlaceInVehicle(player, event.getTarget(), event.getHand());
             if (vehicleResult != InteractionResult.PASS) {
@@ -108,9 +121,8 @@ public class GrabVillagerForge {
     }
 
     private void onAttackEntity(AttackEntityEvent event) {
-        if (GrabVillagerLogic.isOwnPassenger(event.getEntity(), event.getTarget())) {
-            event.setCanceled(true);
-        } else if (GrabVillagerLogic.shouldBlockActions(event.getEntity())) {
+        if (GrabVillagerLogic.isOwnPassenger(event.getEntity(), event.getTarget())
+                || GrabVillagerLogic.shouldBlockActions(event.getEntity())) {
             event.setCanceled(true);
         }
     }

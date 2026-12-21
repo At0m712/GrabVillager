@@ -9,7 +9,7 @@ import java.util.Optional;
 
 public class GrabVillagerNetwork {
 
-    private static final String PROTOCOL_VERSION = "1";
+    private static final String PROTOCOL_VERSION = "2";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.ChannelBuilder
             .named(new ResourceLocation("grabvillager", "main"))
@@ -36,6 +36,13 @@ public class GrabVillagerNetwork {
                 ConfigSyncPacket::decode,
                 ConfigSyncPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT)
+        );
+        CHANNEL.registerMessage(
+                packetId++,
+                ChargeSyncPacket.class,
+                ChargeSyncPacket::encode,
+                ChargeSyncPacket::decode,
+                ChargeSyncPacket::handle
         );
     }
 }

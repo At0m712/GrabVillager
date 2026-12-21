@@ -7,37 +7,77 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import org.lwjgl.glfw.GLFW;
+
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 
 public class GrabVillagerClientLogic {
 
     public static final int MAX_THROW_ANIM_TICKS = 10;
-    public static int throwAnimTicks = 0;
+
+    public static final KeyMapping DROP_KEY = new KeyMapping(
+            "key.grabvillager.drop",
+            InputConstants.KEY_G,
+            "key.category.grabvillager.main"
+    );
+
+    public static Consumer<Float> chargeSyncSender = charge -> {};
+
+    private static final Map<UUID, Integer> THROW_ANIM_TICKS = new ConcurrentHashMap<>();
+    private static final Map<UUID, Float> PREV_RENDER_CHARGE = new ConcurrentHashMap<>();
+    private static final Map<UUID, Float> CURR_RENDER_CHARGE = new ConcurrentHashMap<>();
 
     private static float chargeProgress = 0.0f;
+    private static float prevLocalCharge = 0.0f;
+    private static float lastSyncedCharge = 0.0f;
     private static int ticksHeld = 0;
     private static boolean wasDown = false;
+    private static boolean playedFullChargeDing = false;
 
-    public static float getChargeProgress() {
-        return chargeProgress;
+    public static float getChargeProgress() { return chargeProgress; }
+    public static int getTicksHeld() { return ticksHeld; }
+
+    public static float getInterpolatedCharge(UUID playerId, float partialTick) {
+        if (playerId == null) return 0.0f;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null && playerId.equals(mc.player.getUUID())) {
+            return Mth.lerp(partialTick, prevLocalCharge, chargeProgress);
+        }
+        return Mth.lerp(partialTick, PREV_RENDER_CHARGE.getOrDefault(playerId, 0.0f), CURR_RENDER_CHARGE.getOrDefault(playerId, 0.0f));
     }
 
-    public static void setChargeProgress(float progress) {
-        chargeProgress = progress;
+    public static float getInterpolatedThrowProgress(UUID playerId, float partialTick) {
+        if (playerId == null) return -1.0f;
+        int ticks = THROW_ANIM_TICKS.getOrDefault(playerId, 0);
+        if (ticks <= 0) return -1.0f;
+        return Mth.clamp(1.0f - (Math.max(0.0f, ticks - partialTick) / (float) MAX_THROW_ANIM_TICKS), 0.0f, 1.0f);
     }
 
-    public static int getTicksHeld() {
-        return ticksHeld;
+    public static void triggerThrowAnim(UUID playerId) {
+        if (playerId != null) THROW_ANIM_TICKS.put(playerId, MAX_THROW_ANIM_TICKS);
     }
 
-    public static void setTicksHeld(int ticks) {
-        ticksHeld = ticks;
+    public static void clearClientState() {
+        THROW_ANIM_TICKS.clear();
+        PREV_RENDER_CHARGE.clear();
+        CURR_RENDER_CHARGE.clear();
+        reset();
+        prevLocalCharge = 0.0f;
+        lastSyncedCharge = 0.0f;
+        wasDown = false;
     }
 
     public interface DropCallback {
@@ -45,60 +85,112 @@ public class GrabVillagerClientLogic {
     }
 
     public static void tick(DropCallback callback) {
-        if (throwAnimTicks > 0) {
-            throwAnimTicks--;
+        if (!THROW_ANIM_TICKS.isEmpty()) {
+            THROW_ANIM_TICKS.replaceAll((id, ticks) -> ticks - 1);
+            THROW_ANIM_TICKS.values().removeIf(ticks -> ticks <= 0);
         }
 
         Minecraft client = Minecraft.getInstance();
-        if (client.player == null) return;
+        if (client.player == null) {
+            clearClientState();
+            return;
+        }
 
-        GrabVillagerLogic.clientPlayerId = client.player.getUUID();
-        GrabVillagerLogic.clientChargeProgress = chargeProgress;
+        UUID playerId = client.player.getUUID();
+        GrabVillagerLogic.clientPlayerId = playerId;
+        prevLocalCharge = chargeProgress;
 
-        // Cancel charge cleanly if a screen/GUI is opened or mouse is ungrabbed
+        if (client.level != null) {
+            Set<UUID> seen = new HashSet<>();
+            for (var p : client.level.players()) {
+                UUID id = p.getUUID();
+                if (id.equals(playerId)) continue;
+                seen.add(id);
+                float target = GrabVillagerLogic.getChargeProgress(id);
+                float curr = CURR_RENDER_CHARGE.getOrDefault(id, 0.0f);
+                float next = Math.abs(target - curr) < 0.005f ? target : Mth.lerp(0.45f, curr, target);
+                PREV_RENDER_CHARGE.put(id, curr);
+                if (next <= 0.001f && target <= 0.001f) {
+                    CURR_RENDER_CHARGE.remove(id);
+                    PREV_RENDER_CHARGE.remove(id);
+                } else {
+                    CURR_RENDER_CHARGE.put(id, next);
+                }
+            }
+            CURR_RENDER_CHARGE.keySet().retainAll(seen);
+            PREV_RENDER_CHARGE.keySet().retainAll(seen);
+        }
+
         if (client.screen != null || !client.mouseHandler.isMouseGrabbed()) {
-            ticksHeld = 0;
-            chargeProgress = 0.0f;
+            reset();
             wasDown = false;
+            GrabVillagerLogic.setChargeProgress(playerId, 0.0f);
+            syncChargeIfNeeded();
             return;
         }
 
         boolean isCarrying = GrabVillagerLogic.isCarryingVillager(client.player);
-        if (!isCarrying) {
-            ticksHeld = 0;
-            chargeProgress = 0.0f;
-            wasDown = false;
+        boolean isDown = isCarrying && DROP_KEY.isDown();
+
+        if (!GrabVillagerConfig.enableThrowing) {
+            if (isDown && !wasDown) callback.execute(false, 0.0f);
+            reset();
+            wasDown = isDown;
+            GrabVillagerLogic.setChargeProgress(playerId, 0.0f);
+            syncChargeIfNeeded();
             return;
         }
-
-        boolean isDown = DROP_KEY.isDown();
 
         if (isDown) {
             ticksHeld++;
             chargeProgress = Math.min(1.0f, ticksHeld / 20.0f);
 
-            // Dotted parabolic trajectory preview every 2 ticks while charging
-            if (ticksHeld >= 3 && ticksHeld % 2 == 1 && client.level != null) {
+            if (chargeProgress >= 1.0f && !playedFullChargeDing) {
+                playedFullChargeDing = true;
+                if (GrabVillagerConfig.enableSounds && GrabVillagerConfig.enableChargeDing
+                        && GrabVillagerConfig.soundVolume > 0.001f && client.level != null) {
+                    client.level.playLocalSound(
+                            client.player.getX(), client.player.getY(), client.player.getZ(),
+                            SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS,
+                            0.28f * GrabVillagerConfig.soundVolume, 1.45f, false
+                    );
+                }
+            }
+
+            if (GrabVillagerConfig.showTrajectoryPreview && ticksHeld >= 3 && ticksHeld % 2 == 1 && client.level != null) {
                 renderTrajectoryPreview(client.player, client.level, chargeProgress);
             }
         } else if (wasDown) {
             boolean isThrow = ticksHeld > 5;
             float finalCharge = isThrow ? chargeProgress : 0.0f;
-
-            if (isThrow) {
-                throwAnimTicks = MAX_THROW_ANIM_TICKS;
-            }
-
+            if (isThrow) triggerThrowAnim(playerId);
             callback.execute(isThrow, finalCharge);
-
-            ticksHeld = 0;
-            chargeProgress = 0.0f;
+            reset();
+            lastSyncedCharge = 0.0f;
+            GrabVillagerLogic.setChargeProgress(playerId, 0.0f);
         } else {
-            ticksHeld = 0;
-            chargeProgress = 0.0f;
+            reset();
         }
 
         wasDown = isDown;
+        GrabVillagerLogic.setChargeProgress(playerId, chargeProgress);
+        syncChargeIfNeeded();
+    }
+
+    private static void syncChargeIfNeeded() {
+        if (Math.abs(chargeProgress - lastSyncedCharge) > 0.01f
+                || (chargeProgress == 0.0f && lastSyncedCharge != 0.0f)) {
+            if (Minecraft.getInstance().getConnection() != null) {
+                chargeSyncSender.accept(chargeProgress);
+            }
+            lastSyncedCharge = chargeProgress;
+        }
+    }
+
+    private static void reset() {
+        ticksHeld = 0;
+        chargeProgress = 0.0f;
+        playedFullChargeDing = false;
     }
 
     private static void renderTrajectoryPreview(LocalPlayer player, Level level, float charge) {
@@ -106,18 +198,15 @@ public class GrabVillagerClientLogic {
         Vec3 look = player.getLookAngle();
         Vec3 targetPos = eyePos.add(look.scale(0.8));
         HitResult hit = level.clip(new ClipContext(eyePos, targetPos, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
-        Vec3 dropPos = (hit.getType() != HitResult.Type.MISS) ? hit.getLocation().subtract(look.scale(0.2)) : targetPos;
+        Vec3 dropPos = hit.getType() != HitResult.Type.MISS ? hit.getLocation().subtract(look.scale(0.2)) : targetPos;
 
         Entity passenger = player.getFirstPassenger();
         double bbHeight = passenger != null ? passenger.getBbHeight() : 1.95;
         double bbWidth = passenger != null ? passenger.getBbWidth() : 0.6;
         double halfW = bbWidth * 0.45;
-        double spawnY = Math.max(player.getY(), dropPos.y - (bbHeight * 0.5));
-        Vec3 simPos = new Vec3(dropPos.x, spawnY, dropPos.z);
+        Vec3 simPos = new Vec3(dropPos.x, Math.max(player.getY(), dropPos.y - (bbHeight * 0.5)), dropPos.z);
 
-        // Respect server-capped throw multiplier for accurate preview in multiplayer
-        float multiplier = GrabVillagerConfig.getEffectiveThrowMultiplier();
-        float velocity = (0.5f + (charge * 1.2f)) * multiplier;
+        float velocity = (0.5f + (charge * 1.2f)) * GrabVillagerConfig.throwMultiplier;
         Vec3 simVel = new Vec3(look.x * velocity, (look.y * velocity) + 0.5D, look.z * velocity);
 
         for (int step = 0; step < 30; step++) {
@@ -128,28 +217,24 @@ public class GrabVillagerClientLogic {
 
             boolean boxBlocked = false;
             if (blockHit.getType() == HitResult.Type.MISS && step >= 1 && passenger != null) {
-                AABB checkBox = new AABB(
-                        nextPos.x - halfW, nextPos.y + 0.05, nextPos.z - halfW,
-                        nextPos.x + halfW, nextPos.y + bbHeight * 0.95, nextPos.z + halfW
-                );
+                AABB checkBox = new AABB(nextPos.x - halfW, nextPos.y + 0.05, nextPos.z - halfW,
+                        nextPos.x + halfW, nextPos.y + bbHeight * 0.95, nextPos.z + halfW);
                 boxBlocked = !level.noCollision(passenger, checkBox);
             }
 
-            Vec3 stepEnd = (blockHit.getType() != HitResult.Type.MISS) ? blockHit.getLocation() : rayEnd;
-
-            double dist = rayStart.distanceTo(stepEnd);
-            int subSteps = Math.max(1, (int) Math.ceil(dist / 0.75));
+            Vec3 stepEnd = blockHit.getType() != HitResult.Type.MISS ? blockHit.getLocation() : rayEnd;
+            int subSteps = Math.max(1, (int) Math.ceil(rayStart.distanceTo(stepEnd) / 0.75));
             for (int s = 0; s < subSteps; s++) {
                 double t = (double) s / (double) subSteps;
-                double px = rayStart.x + (stepEnd.x - rayStart.x) * t;
-                double py = rayStart.y + (stepEnd.y - rayStart.y) * t;
-                double pz = rayStart.z + (stepEnd.z - rayStart.z) * t;
-
-                level.addParticle(ParticleTypes.ELECTRIC_SPARK, px, py, pz, 0, 0, 0);
+                level.addParticle(ParticleTypes.ELECTRIC_SPARK,
+                        rayStart.x + (stepEnd.x - rayStart.x) * t,
+                        rayStart.y + (stepEnd.y - rayStart.y) * t,
+                        rayStart.z + (stepEnd.z - rayStart.z) * t,
+                        0, 0, 0);
             }
 
             if (blockHit.getType() != HitResult.Type.MISS || boxBlocked) {
-                Vec3 impact = (blockHit.getType() != HitResult.Type.MISS) ? blockHit.getLocation() : nextPos.add(0.0, 0.1, 0.0);
+                Vec3 impact = blockHit.getType() != HitResult.Type.MISS ? blockHit.getLocation() : nextPos.add(0.0, 0.1, 0.0);
                 level.addParticle(ParticleTypes.HAPPY_VILLAGER, impact.x, impact.y + 0.1, impact.z, 0, 0.02, 0);
                 level.addParticle(ParticleTypes.END_ROD, impact.x, impact.y + 0.05, impact.z, 0, 0, 0);
                 break;
@@ -159,11 +244,4 @@ public class GrabVillagerClientLogic {
             simVel = new Vec3(simVel.x * 0.91, (simVel.y - 0.08) * 0.98, simVel.z * 0.91);
         }
     }
-
-    public static final KeyMapping DROP_KEY = new KeyMapping(
-            "key.grabvillager.drop",
-            InputConstants.Type.KEYSYM,
-            GLFW.GLFW_KEY_G,
-            "category.grabvillager.keys"
-    );
 }
