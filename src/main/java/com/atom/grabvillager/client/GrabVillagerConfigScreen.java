@@ -185,18 +185,11 @@ public class GrabVillagerConfigScreen extends Screen {
         addToggle(x, y, colW, "showChargeBar", () -> GrabVillagerConfig.showChargeBar, v -> GrabVillagerConfig.showChargeBar = v, false);
         addToggle(rightX, y, colW, "showChargePercent", () -> GrabVillagerConfig.showChargePercent, v -> GrabVillagerConfig.showChargePercent = v, false);
         y += 23;
-        addToggle(x, y, colW, "showTrajectoryPreview", () -> GrabVillagerConfig.showTrajectoryPreview, v -> GrabVillagerConfig.showTrajectoryPreview = v, false);
-        addToggle(rightX, y, colW, "barVertical", () -> GrabVillagerConfig.barVertical, v -> GrabVillagerConfig.barVertical = v, false);
-        y += 23;
         addCycle(x, y, colW, "barStyle", STYLE_KEYS, () -> GrabVillagerConfig.barStyle, v -> GrabVillagerConfig.barStyle = v);
         addCycle(rightX, y, colW, "barColorIndex", COLOR_KEYS, () -> GrabVillagerConfig.barColorIndex, v -> GrabVillagerConfig.barColorIndex = v);
         y += 23;
         addCycle(x, y, colW, "barAnchor", ANCHOR_KEYS, () -> GrabVillagerConfig.barAnchor, v -> GrabVillagerConfig.barAnchor = v);
-        addAction(rightX, y, colW, "centerBar", () -> {
-            GrabVillagerConfig.barOffsetX = 0;
-            GrabVillagerConfig.barOffsetY = 0;
-            this.init();
-        });
+        addToggle(rightX, y, colW, "barVertical", () -> GrabVillagerConfig.barVertical, v -> GrabVillagerConfig.barVertical = v, false);
         y += 23;
         y = addSliderWithSteps(x, y, w, "barSize", GrabVillagerConfig.barSize, 0.5, 2.0, SliderFormat.MULTIPLIER,
                 val -> GrabVillagerConfig.barSize = val.floatValue(), 0.1, false);
@@ -204,6 +197,12 @@ public class GrabVillagerConfigScreen extends Screen {
                 val -> GrabVillagerConfig.barOffsetX = (int) Math.round(val));
         addSlider(rightX, y, colW, "barOffsetY", GrabVillagerConfig.barOffsetY, -500, 500, SliderFormat.INTEGER,
                 val -> GrabVillagerConfig.barOffsetY = (int) Math.round(val));
+        y += 23;
+        addAction(x, y, w, "centerBar", () -> {
+            GrabVillagerConfig.barOffsetX = 0;
+            GrabVillagerConfig.barOffsetY = 0;
+            this.init();
+        });
         y += 26;
 
         y = addSection(y, "text.grabvillager.config.section.badge");
@@ -465,7 +464,7 @@ public class GrabVillagerConfigScreen extends Screen {
 
         int centerX = px + pw / 2;
 
-        // Live Badge preview
+        // Live Badge preview with Librarian portrait icon
         if (GrabVillagerConfig.showHudBadge) {
             Component sampleLabel = Component.translatable("entity.minecraft.villager.librarian").copy()
                     .append(Component.literal(" • ").withStyle(Style.EMPTY.withColor(0x888888)))
@@ -473,8 +472,9 @@ public class GrabVillagerConfigScreen extends Screen {
             String hpText = GrabVillagerConfig.badgeHealthMode == 2 ? null : "14/20";
             int bw = GrabVillagerOverlay.measureBadgeWidth(this.font, sampleLabel, hpText);
             GrabVillagerOverlay.drawBadgeCard(
-                    guiGraphics, this.font, sampleLabel, 0xFF55FFFF,
-                    hpText, 0xFFFFB732, 0.7f, centerX - (bw / 2), pTop + 15
+                    guiGraphics, this.font, GrabVillagerOverlay.PortraitType.VILLAGER, 0xFFB83232,
+                    sampleLabel, 0xFF55FFFF, hpText, 0xFFFFB732, 0.7f,
+                    centerX - (bw / 2), pTop + 14
             );
         }
 
@@ -497,12 +497,12 @@ public class GrabVillagerConfigScreen extends Screen {
                         bw, bh, previewCharge, style, GrabVillagerConfig.barColorIndex, true, GrabVillagerConfig.showChargePercent
                 );
             } else {
-                int bw = Math.max(50, Math.min(pw - 36, Math.round(148 * scale)));
-                int bh = Math.max(3, Math.round((style == 3 ? 3 : 6) * Math.min(1.4f, scale)));
-                int by = Math.min(pBot - bh - 5, pTop + 44);
+                int bw = Math.max(50, Math.min(pw - 52, Math.round(148 * scale)));
+                int bh = Math.max(3, Math.round((style == 3 ? 3 : 5) * Math.min(1.4f, scale)));
+                int by = Math.min(pBot - bh - 6, pTop + 46);
                 GrabVillagerOverlay.drawStyledChargeGauge(
                         guiGraphics, this.font, centerX - (bw / 2), by,
-                        bw, bh, previewCharge, style, GrabVillagerConfig.barColorIndex, false, GrabVillagerConfig.showChargePercent
+                        bw, bh, previewCharge, style, GrabVillagerConfig.barColorIndex, false, GrabVillagerConfig.showChargePercent, 1
                 );
             }
         }

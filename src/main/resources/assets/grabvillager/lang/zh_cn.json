@@ -62,8 +62,6 @@
   "text.grabvillager.config.showChargeBar.tooltip": "蓄力投掷时显示力度条。",
   "text.grabvillager.config.showChargePercent": "显示百分比",
   "text.grabvillager.config.showChargePercent.tooltip": "在蓄力条旁显示百分比或 MAX!。",
-  "text.grabvillager.config.showTrajectoryPreview": "抛物线预览",
-  "text.grabvillager.config.showTrajectoryPreview.tooltip": "蓄力时绘制虚线火花抛物线。",
   "text.grabvillager.config.barStyle": "样式",
   "text.grabvillager.config.barStyle.tooltip": "经典、分段、胶囊、极简或准星圆环。",
   "text.grabvillager.config.barColorIndex": "配色",
