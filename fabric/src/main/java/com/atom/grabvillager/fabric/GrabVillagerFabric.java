@@ -2,6 +2,7 @@ package com.atom.grabvillager.fabric;
 
 import com.atom.grabvillager.config.GrabVillagerConfig;
 import com.atom.grabvillager.logic.GrabVillagerLogic;
+import com.atom.grabvillager.network.ChargeSyncPayload;
 import com.atom.grabvillager.network.ConfigSyncPayload;
 import com.atom.grabvillager.network.VillagerDropPayload;
 import net.fabricmc.api.ModInitializer;
@@ -11,8 +12,10 @@ import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
 
@@ -21,45 +24,55 @@ public class GrabVillagerFabric implements ModInitializer {
     public void onInitialize() {
         GrabVillagerConfig.load();
 
-        // Register network payloads
         PayloadTypeRegistry.playC2S().register(VillagerDropPayload.TYPE, VillagerDropPayload.CODEC);
+        PayloadTypeRegistry.playC2S().register(ChargeSyncPayload.TYPE, ChargeSyncPayload.CODEC);
+        PayloadTypeRegistry.playS2C().register(ChargeSyncPayload.TYPE, ChargeSyncPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(ConfigSyncPayload.TYPE, ConfigSyncPayload.CODEC);
 
-        // Handle drop/throw command on server
         ServerPlayNetworking.registerGlobalReceiver(VillagerDropPayload.TYPE, (payload, context) -> {
+            ServerPlayer sender = context.player();
             context.server().execute(() -> {
-                GrabVillagerLogic.handleDropOrThrow(context.player(), payload.isThrow(), payload.charge(), payload.multiplier());
+                boolean allowedThrow = payload.isThrow() && GrabVillagerConfig.enableThrowing;
+                boolean canThrow = allowedThrow && GrabVillagerLogic.isCarryingVillager(sender);
+                GrabVillagerLogic.handleDropOrThrow(sender, allowedThrow, payload.charge(), payload.multiplier());
+                broadcastCharge(sender, 0.0f, canThrow);
             });
         });
 
-        // Sync server config to joining clients
+        ServerPlayNetworking.registerGlobalReceiver(ChargeSyncPayload.TYPE, (payload, context) -> {
+            ServerPlayer sender = context.player();
+            float clamped = Math.max(0.0f, Math.min(1.0f, payload.charge()));
+            context.server().execute(() -> broadcastCharge(sender, clamped, false));
+        });
+
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             if (ServerPlayNetworking.canSend(handler.getPlayer(), ConfigSyncPayload.TYPE)) {
                 ServerPlayNetworking.send(handler.getPlayer(), new ConfigSyncPayload(
                         GrabVillagerConfig.throwMultiplier,
-                        GrabVillagerConfig.allowTools
+                        GrabVillagerConfig.allowTools,
+                        GrabVillagerConfig.enableThrowing,
+                        GrabVillagerConfig.requireSneakToGrab,
+                        GrabVillagerConfig.allowVehiclePlacement,
+                        GrabVillagerConfig.allowCatchMechanic,
+                        GrabVillagerConfig.allowSoftBounce,
+                        GrabVillagerConfig.protectCarriedFromAggro,
+                        GrabVillagerConfig.dismountOnDisconnect
                 ));
             }
         });
 
-        // Clean up player cooldown map on disconnect
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
-            GrabVillagerLogic.onPlayerDisconnect(handler.getPlayer().getUUID());
-        });
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
+                GrabVillagerLogic.onPlayerDisconnect(handler.getPlayer())
+        );
 
-        // 1. Entity interaction
         UseEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
             if (GrabVillagerLogic.isGrabbable(entity)) {
                 if (GrabVillagerLogic.isCarryingVillager(player)) {
-                    if (GrabVillagerLogic.shouldBlockActions(player)) {
-                        return InteractionResult.FAIL;
-                    }
-                    return InteractionResult.PASS;
+                    return GrabVillagerLogic.shouldBlockActions(player) ? InteractionResult.FAIL : InteractionResult.PASS;
                 }
                 return GrabVillagerLogic.tryGrab(player, entity, hand);
             }
 
-            // Targeted placement into vehicles (Minecarts & Boats)
             if (GrabVillagerLogic.isCarryingVillager(player)) {
                 InteractionResult vehicleResult = GrabVillagerLogic.tryPlaceInVehicle(player, entity, hand);
                 if (vehicleResult != InteractionResult.PASS) {
@@ -67,33 +80,38 @@ public class GrabVillagerFabric implements ModInitializer {
                 }
             }
 
-            if (GrabVillagerLogic.shouldBlockActions(player)) return InteractionResult.FAIL;
-            return InteractionResult.PASS;
+            return GrabVillagerLogic.shouldBlockActions(player) ? InteractionResult.FAIL : InteractionResult.PASS;
         });
 
-        // 2. Item use
-        UseItemCallback.EVENT.register((player, world, hand) -> {
-            if (GrabVillagerLogic.shouldBlockActions(player)) return InteractionResultHolder.fail(player.getItemInHand(hand));
-            return InteractionResultHolder.pass(player.getItemInHand(hand));
-        });
+        UseItemCallback.EVENT.register((player, world, hand) ->
+                GrabVillagerLogic.shouldBlockActions(player)
+                        ? InteractionResultHolder.fail(player.getItemInHand(hand))
+                        : InteractionResultHolder.pass(player.getItemInHand(hand))
+        );
 
-        // 3. Block use
-        UseBlockCallback.EVENT.register((player, world, hand, hitResult) -> {
-            if (GrabVillagerLogic.shouldBlockActions(player)) return InteractionResult.FAIL;
-            return InteractionResult.PASS;
-        });
+        UseBlockCallback.EVENT.register((player, world, hand, hitResult) ->
+                GrabVillagerLogic.shouldBlockActions(player) ? InteractionResult.FAIL : InteractionResult.PASS
+        );
 
-        // 4. Block attack
-        AttackBlockCallback.EVENT.register((player, world, hand, pos, direction) -> {
-            if (GrabVillagerLogic.shouldBlockActions(player)) return InteractionResult.FAIL;
-            return InteractionResult.PASS;
-        });
+        AttackBlockCallback.EVENT.register((player, world, hand, pos, direction) ->
+                GrabVillagerLogic.shouldBlockActions(player) ? InteractionResult.FAIL : InteractionResult.PASS
+        );
 
-        // 5. Entity attack
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
-            if (GrabVillagerLogic.isOwnPassenger(player, entity)) return InteractionResult.FAIL;
-            if (GrabVillagerLogic.shouldBlockActions(player)) return InteractionResult.FAIL;
+            if (GrabVillagerLogic.isOwnPassenger(player, entity) || GrabVillagerLogic.shouldBlockActions(player)) {
+                return InteractionResult.FAIL;
+            }
             return InteractionResult.PASS;
         });
+    }
+
+    private static void broadcastCharge(ServerPlayer sender, float charge, boolean triggerThrow) {
+        GrabVillagerLogic.setChargeProgress(sender.getUUID(), charge);
+        ChargeSyncPayload packet = new ChargeSyncPayload(sender.getUUID(), charge, triggerThrow);
+        for (ServerPlayer watcher : PlayerLookup.tracking(sender)) {
+            if (!watcher.getUUID().equals(sender.getUUID()) && ServerPlayNetworking.canSend(watcher, ChargeSyncPayload.TYPE)) {
+                ServerPlayNetworking.send(watcher, packet);
+            }
+        }
     }
 }

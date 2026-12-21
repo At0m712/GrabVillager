@@ -17,6 +17,9 @@
         ],
         "client": [
             "com.atom.grabvillager.fabric.client.GrabVillagerClientFabric"
+        ],
+        "modmenu": [
+            "com.atom.grabvillager.fabric.client.ModMenuIntegration"
         ]
     },
     "mixins": [

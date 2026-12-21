@@ -1,5 +1,6 @@
 package com.atom.grabvillager.mixin;
 
+import com.atom.grabvillager.config.GrabVillagerConfig;
 import com.atom.grabvillager.logic.GrabVillagerLogic;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -22,6 +23,7 @@ public abstract class GhostVillagerMixin {
 
     @Inject(method = "canAttack(Lnet/minecraft/world/entity/LivingEntity;)Z", at = @At("HEAD"), cancellable = true)
     private void grabvillager$onCanAttack(LivingEntity target, CallbackInfoReturnable<Boolean> cir) {
+        if (!GrabVillagerConfig.protectCarriedFromAggro) return;
         LivingEntity self = (LivingEntity) (Object) this;
         if (self instanceof Mob && self.getVehicle() instanceof Player) {
             cir.setReturnValue(false);
