@@ -49,6 +49,7 @@ public class GrabVillagerFabric implements ModInitializer {
             if (ServerPlayNetworking.canSend(handler.getPlayer(), ConfigSyncPayload.TYPE)) {
                 ServerPlayNetworking.send(handler.getPlayer(), new ConfigSyncPayload(
                         GrabVillagerConfig.throwMultiplier,
+                        GrabVillagerConfig.chargeTimeTicks,
                         GrabVillagerConfig.allowTools,
                         GrabVillagerConfig.enableThrowing,
                         GrabVillagerConfig.requireSneakToGrab,
@@ -56,7 +57,9 @@ public class GrabVillagerFabric implements ModInitializer {
                         GrabVillagerConfig.allowCatchMechanic,
                         GrabVillagerConfig.allowSoftBounce,
                         GrabVillagerConfig.protectCarriedFromAggro,
-                        GrabVillagerConfig.dismountOnDisconnect
+                        GrabVillagerConfig.dismountOnDisconnect,
+                        GrabVillagerConfig.protectZombieSunburn,
+                        GrabVillagerConfig.babyThrowCelebration
                 ));
             }
         });

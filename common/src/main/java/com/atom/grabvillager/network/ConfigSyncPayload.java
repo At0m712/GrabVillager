@@ -7,6 +7,7 @@ import net.minecraft.resources.ResourceLocation;
 
 public record ConfigSyncPayload(
         float throwMultiplier,
+        int chargeTimeTicks,
         boolean allowTools,
         boolean enableThrowing,
         boolean requireSneakToGrab,
@@ -14,7 +15,9 @@ public record ConfigSyncPayload(
         boolean allowCatchMechanic,
         boolean allowSoftBounce,
         boolean protectCarriedFromAggro,
-        boolean dismountOnDisconnect
+        boolean dismountOnDisconnect,
+        boolean protectZombieSunburn,
+        boolean babyThrowCelebration
 ) implements CustomPacketPayload {
 
     public static final Type<ConfigSyncPayload> TYPE =
@@ -23,6 +26,7 @@ public record ConfigSyncPayload(
     public static final StreamCodec<FriendlyByteBuf, ConfigSyncPayload> CODEC = StreamCodec.of(
             (buf, p) -> {
                 buf.writeFloat(p.throwMultiplier());
+                buf.writeVarInt(p.chargeTimeTicks());
                 buf.writeBoolean(p.allowTools());
                 buf.writeBoolean(p.enableThrowing());
                 buf.writeBoolean(p.requireSneakToGrab());
@@ -31,9 +35,14 @@ public record ConfigSyncPayload(
                 buf.writeBoolean(p.allowSoftBounce());
                 buf.writeBoolean(p.protectCarriedFromAggro());
                 buf.writeBoolean(p.dismountOnDisconnect());
+                buf.writeBoolean(p.protectZombieSunburn());
+                buf.writeBoolean(p.babyThrowCelebration());
             },
             buf -> new ConfigSyncPayload(
                     buf.readFloat(),
+                    buf.readVarInt(),
+                    buf.readBoolean(),
+                    buf.readBoolean(),
                     buf.readBoolean(),
                     buf.readBoolean(),
                     buf.readBoolean(),

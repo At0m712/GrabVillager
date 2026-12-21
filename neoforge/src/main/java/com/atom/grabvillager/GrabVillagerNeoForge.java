@@ -96,6 +96,7 @@ public class GrabVillagerNeoForge {
         if (event.getEntity() instanceof ServerPlayer serverPlayer && serverPlayer.connection.hasChannel(ConfigSyncPayload.TYPE)) {
             PacketDistributor.sendToPlayer(serverPlayer, new ConfigSyncPayload(
                     GrabVillagerConfig.throwMultiplier,
+                    GrabVillagerConfig.chargeTimeTicks,
                     GrabVillagerConfig.allowTools,
                     GrabVillagerConfig.enableThrowing,
                     GrabVillagerConfig.requireSneakToGrab,
@@ -103,7 +104,9 @@ public class GrabVillagerNeoForge {
                     GrabVillagerConfig.allowCatchMechanic,
                     GrabVillagerConfig.allowSoftBounce,
                     GrabVillagerConfig.protectCarriedFromAggro,
-                    GrabVillagerConfig.dismountOnDisconnect
+                    GrabVillagerConfig.dismountOnDisconnect,
+                    GrabVillagerConfig.protectZombieSunburn,
+                    GrabVillagerConfig.babyThrowCelebration
             ));
         }
     }

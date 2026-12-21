@@ -46,6 +46,7 @@ public class GrabVillagerClientFabric implements ClientModInitializer {
                     if (!context.client().isLocalServer()) {
                         GrabVillagerConfig.applyServerSync(
                                 payload.throwMultiplier(),
+                                payload.chargeTimeTicks(),
                                 payload.allowTools(),
                                 payload.enableThrowing(),
                                 payload.requireSneakToGrab(),
@@ -53,7 +54,9 @@ public class GrabVillagerClientFabric implements ClientModInitializer {
                                 payload.allowCatchMechanic(),
                                 payload.allowSoftBounce(),
                                 payload.protectCarriedFromAggro(),
-                                payload.dismountOnDisconnect()
+                                payload.dismountOnDisconnect(),
+                                payload.protectZombieSunburn(),
+                                payload.babyThrowCelebration()
                         );
                     }
                 })

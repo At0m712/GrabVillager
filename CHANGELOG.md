@@ -1,21 +1,17 @@
 # Changelog
 
-## 2.0.0 — Polish & SMP Ready
-- **Bug Fixes & SMP Stability**:
-  - Safely dismount carried villagers when a player disconnects in multiplayer.
-  - Wake sleeping villagers and cleanly drop leashes when picking them up.
-  - Prevent off-hand items (buckets, torches, food) from double-triggering on grab or vehicle loading.
-  - Restored pre-dismount vehicle capacity check, authoritative `#grabvillager:grabbable` datapack tag override, trading block while carrying, and GUI charge cancellation.
-  - Restored Carried Villager HUD badge, parabolic trajectory preview, co-op mid-air catch mechanic, soft block bounce, and Zombie Villager mid-air panic animation.
-  - Fixed species-accurate voices on catch and soft block bounce.
-- **Animations**:
-  - Smooth partial-tick interpolation for charge progress, carry posture, and 3-phase throw animations (60/144+ FPS fluid, including remote players).
-  - Dedicated lower pivot for baby villagers and horizontal carry posture for llamas.
-  - Subtle carrying bob, max-charge tremble, and flight pitch tilt aligned with trajectory.
-- **Sound Design**:
-  - Added air whoosh SFX on throw, subtle full-charge chime, soft wool drop sound, and gentle rejection cue for full vehicles.
-  - Master sound toggle and volume slider across all mod sounds.
-- **Config & UI**:
-  - Auto-generates `config/grabvillager.json` on first launch with 9 server-synced gameplay rules, 8 client HUD options, and 4 audio settings.
-  - Overhauled 3-tab configuration screen (**Gameplay** | **HUD & Visuals** | **Audio**) with tooltips, live animated HUD preview, center bar, reset defaults, cancel, and save.
-  - Full English and French localization.
+## 2.1.0 — Local Test Build (Not Published)
+- **6 Languages**: Added Spanish (`es_es`), Russian (`ru_ru`), Simplified Chinese (`zh_cn`), and Brazilian Portuguese (`pt_br`) alongside English (`en_us`) and French (`fr_fr`).
+- **Fixed & Upgraded Villager HUD Badge**:
+  - Health (heart icon + `HP/MaxHP` + bottom mini HP bar) is now **always shown by default** (configurable: *Always* / *Injured* / *Off*).
+  - Fixed rendering bounds with `guiGraphics.guiWidth()`/`guiHeight()`, `hideGui` check, and automatic shift above the hotbar so badge and throw gauge never overlap.
+  - Added 4 badge anchors (*Hotbar*, *Top Center*, *Top Left*, *Top Right*) plus X/Y offsets and a Reset Badge button.
+- **Upgraded Throw Charge Gauge**:
+  - **5 styles**: *Classic* (beveled with ticks), *Segmented* (10 blocks), *Pill* (chamfered rounded capsule), *Minimal* (slim modern line), and *Ring* (16-segment radial crosshair ring).
+  - **8 color themes**: *Vanilla*, *Ocean*, *Lava*, *Ender*, *Emerald*, *Sunset*, *Frost*, and animated *Rainbow*.
+  - **6 screen anchors**: *Hotbar*, *Crosshair*, *Top Center*, *Left Side*, *Right Side*, *Bottom Right*.
+  - Expanded scale range (`0.5×` – `2.0×`) and optional `%` / `MAX!` indicator.
+- **Redesigned Scrollable Settings Menu**:
+  - Framed dark glass panel with header status pill (*SMP Locked* / *Local Config*), colored active tab underline, scissored section headers, mouse-wheel scrolling, and scrollbar.
+  - Added new options: `chargeTimeTicks` (0.5s – 3.0s), `protectZombieSunburn`, `babyThrowCelebration`, and `enableMobVoices` (total 32 options: 12 server-synced gameplay + 15 HUD/visual + 5 audio).
+  - 4-button footer: *Reset Tab*, *Reset All*, *Cancel*, and *Save* (with `*` unsaved-changes indicator).

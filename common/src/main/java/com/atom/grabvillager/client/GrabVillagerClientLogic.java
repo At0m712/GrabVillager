@@ -155,7 +155,7 @@ public class GrabVillagerClientLogic {
 
         if (isDown) {
             ticksHeld++;
-            chargeProgress = Math.min(1.0f, ticksHeld / 20.0f);
+            chargeProgress = Math.min(1.0f, ticksHeld / (float) Math.max(1, GrabVillagerConfig.chargeTimeTicks));
 
             if (chargeProgress >= 1.0f && !playedFullChargeDing) {
                 playedFullChargeDing = true;
