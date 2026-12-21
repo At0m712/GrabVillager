@@ -62,8 +62,6 @@
   "text.grabvillager.config.showChargeBar.tooltip": "Mostra a barra de potência durante o carregamento.",
   "text.grabvillager.config.showChargePercent": "Ver %",
   "text.grabvillager.config.showChargePercent.tooltip": "Mostra a porcentagem (ou MAX!) junto à barra.",
-  "text.grabvillager.config.showTrajectoryPreview": "Trajetória",
-  "text.grabvillager.config.showTrajectoryPreview.tooltip": "Desenha um arco parabólico pontilhado ao carregar.",
   "text.grabvillager.config.barStyle": "Estilo",
   "text.grabvillager.config.barStyle.tooltip": "Clássica, Segmentada, Pílula, Mínima ou Anel.",
   "text.grabvillager.config.barColorIndex": "Cor",
