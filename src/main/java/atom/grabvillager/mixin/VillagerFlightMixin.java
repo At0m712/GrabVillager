@@ -15,11 +15,16 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+import java.util.UUID;
+
 @Mixin(LivingEntity.class)
 public abstract class VillagerFlightMixin extends Entity implements IThrownVillager {
 
     @Unique private int grabvillager$thrownTicks = 0;
     @Unique private int grabvillager$flightTotalTicks = 0;
+    @Unique private UUID grabvillager$thrower = null;
+    @Unique private boolean grabvillager$hasBounced = false;
+    @Unique private int grabvillager$bounceGraceTicks = 0;
 
     protected VillagerFlightMixin(EntityType<?> entityType, Level level) {
         super(entityType, level);
@@ -29,11 +34,46 @@ public abstract class VillagerFlightMixin extends Entity implements IThrownVilla
     public void grabvillager$setThrownTicks(int ticks) {
         this.grabvillager$thrownTicks = ticks;
         this.grabvillager$flightTotalTicks = 0;
+        this.grabvillager$hasBounced = false;
+        this.grabvillager$bounceGraceTicks = 0;
+        if (ticks <= 0) {
+            this.grabvillager$thrower = null;
+        }
     }
 
     @Override
     public int grabvillager$getThrownTicks() {
         return this.grabvillager$thrownTicks;
+    }
+
+    @Override
+    public void grabvillager$setThrower(UUID uuid) {
+        this.grabvillager$thrower = uuid;
+    }
+
+    @Override
+    public UUID grabvillager$getThrower() {
+        return this.grabvillager$thrower;
+    }
+
+    @Override
+    public boolean grabvillager$hasBounced() {
+        return this.grabvillager$hasBounced;
+    }
+
+    @Override
+    public void grabvillager$setHasBounced(boolean bounced) {
+        this.grabvillager$hasBounced = bounced;
+    }
+
+    @Override
+    public int grabvillager$getBounceGraceTicks() {
+        return this.grabvillager$bounceGraceTicks;
+    }
+
+    @Override
+    public void grabvillager$setBounceGraceTicks(int ticks) {
+        this.grabvillager$bounceGraceTicks = ticks;
     }
 
     // Cancel fall damage while the entity is in thrown flight
@@ -45,7 +85,7 @@ public abstract class VillagerFlightMixin extends Entity implements IThrownVilla
         }
     }
 
-    // Delegate flight effects and landing logic to FlightPhysics
+    // Delegate flight effects, catch mechanic, soft bounce, and landing logic to FlightPhysics
     @Inject(method = "tick", at = @At("TAIL"))
     private void grabvillager$onFlightTick(CallbackInfo ci) {
         if (this.grabvillager$thrownTicks <= 0) {
@@ -58,7 +98,7 @@ public abstract class VillagerFlightMixin extends Entity implements IThrownVilla
         if (this.level() instanceof ServerLevel serverLevel) {
             LivingEntity self = (LivingEntity) (Object) this;
             this.grabvillager$thrownTicks = FlightPhysics.tickFlight(
-                    serverLevel, self, this.grabvillager$thrownTicks, this.grabvillager$flightTotalTicks
+                    serverLevel, self, this, this.grabvillager$thrownTicks, this.grabvillager$flightTotalTicks
             );
             if (this.grabvillager$thrownTicks == 0) {
                 this.grabvillager$flightTotalTicks = 0;

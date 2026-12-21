@@ -16,11 +16,10 @@
     "client.AvatarRenderStateMixin",
     "client.HideCarriedVillagerMixin",
     "client.HideHandMixin",
+    "client.HumanoidFlightModelMixin",
     "client.LivingEntityRenderStateMixin",
     "client.PlayerModelMixin",
     "client.VillagerModelMixin",
-    "client.VillagerRendererMixin",
-    "client.VillagerRenderStateMixin",
     "client.VillagerRotationMixin"
   ],
   "injectors": {

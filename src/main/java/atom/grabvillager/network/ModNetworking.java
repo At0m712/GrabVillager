@@ -34,8 +34,9 @@ public class ModNetworking {
         ServerPlayNetworking.registerGlobalReceiver(VillagerDropPayload.PACKET_ID, (payload, context) -> {
             ServerPlayer sender = context.player();
             context.server().execute(() -> {
-                boolean canThrow = payload.isThrow() && GrabManager.isCarryingVillager(sender);
-                GrabManager.handleDropOrThrow(sender, payload.isThrow(), payload.charge(), payload.multiplier());
+                boolean allowedThrow = payload.isThrow() && GrabVillagerConfig.enableThrowing;
+                boolean canThrow = allowedThrow && GrabManager.isCarryingVillager(sender);
+                GrabManager.handleDropOrThrow(sender, allowedThrow, payload.charge(), payload.multiplier());
                 broadcastCharge(sender, 0.0f, canThrow);
             });
         });
@@ -51,8 +52,15 @@ public class ModNetworking {
 
     public static void sendConfig(ServerPlayer player) {
         ServerPlayNetworking.send(player, new ConfigSyncPayload(
+                GrabVillagerConfig.throwMultiplier,
                 GrabVillagerConfig.allowTools,
-                GrabVillagerConfig.throwMultiplier
+                GrabVillagerConfig.enableThrowing,
+                GrabVillagerConfig.requireSneakToGrab,
+                GrabVillagerConfig.allowVehiclePlacement,
+                GrabVillagerConfig.allowCatchMechanic,
+                GrabVillagerConfig.allowSoftBounce,
+                GrabVillagerConfig.protectCarriedFromAggro,
+                GrabVillagerConfig.dismountOnDisconnect
         ));
     }
 

@@ -34,16 +34,16 @@ public class GrabVillager implements ModInitializer {
                 ModNetworking.sendConfig(handler.getPlayer())
         );
 
-        // Cleanup player state on disconnect
+        // Safely dismount carried villager and clean up state on disconnect
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
-                GrabManager.onPlayerDisconnect(handler.getPlayer().getUUID())
+                GrabManager.onPlayerDisconnect(handler.getPlayer())
         );
 
-        // Entity interaction: grab, trade, or place into vehicles
+        // Entity interaction: grab, block trading while carrying, or place into vehicles
         UseEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
             if (GrabManager.isGrabbable(entity)) {
                 if (GrabManager.isCarryingVillager(player)) {
-                    return InteractionResult.PASS;
+                    return GrabManager.shouldBlockActions(player) ? InteractionResult.FAIL : InteractionResult.PASS;
                 }
                 return GrabManager.tryGrab(player, entity, hand);
             }
