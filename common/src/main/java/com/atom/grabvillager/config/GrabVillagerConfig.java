@@ -16,7 +16,7 @@ public class GrabVillagerConfig {
     // --- Server-synced gameplay rules (12) ---
     public static float throwMultiplier = 1.0f;         // 0.1 .. 3.0
     public static int chargeTimeTicks = 20;             // 10 .. 60 (0.5s .. 3.0s)
-    public static boolean allowTools = false;
+    public static boolean allowTools = true;            // Enabled by default
     public static boolean enableThrowing = true;
     public static boolean requireSneakToGrab = true;
     public static boolean allowVehiclePlacement = true;
@@ -27,7 +27,7 @@ public class GrabVillagerConfig {
     public static boolean protectZombieSunburn = true;
     public static boolean babyThrowCelebration = true;
 
-    // --- Client HUD & visual options (15) ---
+    // --- Client HUD & visual options (14) ---
     public static boolean showHudBadge = true;
     public static int badgeHealthMode = 0;              // 0=Always, 1=Injured Only, 2=Off
     public static int badgePosition = 0;                // 0=Above Hotbar, 1=Top Center, 2=Top Left, 3=Top Right
@@ -35,7 +35,6 @@ public class GrabVillagerConfig {
     public static int badgeOffsetY = 0;                 // -400 .. 400
 
     public static boolean showChargeBar = true;
-    public static boolean showTrajectoryPreview = true;
     public static boolean showChargePercent = true;
     public static int barStyle = 0;                     // 0=Classic, 1=Segmented, 2=Pill, 3=Minimal, 4=Crosshair Ring
     public static int barColorIndex = 0;                // 0..7
@@ -55,7 +54,7 @@ public class GrabVillagerConfig {
     // --- Preserved local gameplay values while connected to a remote server ---
     private static float localThrowMultiplier = 1.0f;
     private static int localChargeTimeTicks = 20;
-    private static boolean localAllowTools = false;
+    private static boolean localAllowTools = true;
     private static boolean localEnableThrowing = true;
     private static boolean localRequireSneakToGrab = true;
     private static boolean localAllowVehiclePlacement = true;
@@ -145,7 +144,7 @@ public class GrabVillagerConfig {
         if (serverLocked) return;
         throwMultiplier = 1.0f;
         chargeTimeTicks = 20;
-        allowTools = false;
+        allowTools = true;
         enableThrowing = true;
         requireSneakToGrab = true;
         allowVehiclePlacement = true;
@@ -165,7 +164,6 @@ public class GrabVillagerConfig {
         badgeOffsetY = 0;
 
         showChargeBar = true;
-        showTrajectoryPreview = true;
         showChargePercent = true;
         barStyle = 0;
         barColorIndex = 0;
@@ -223,7 +221,6 @@ public class GrabVillagerConfig {
             if (json.has("badgeOffsetY")) badgeOffsetY = json.get("badgeOffsetY").getAsInt();
 
             if (json.has("showChargeBar")) showChargeBar = json.get("showChargeBar").getAsBoolean();
-            if (json.has("showTrajectoryPreview")) showTrajectoryPreview = json.get("showTrajectoryPreview").getAsBoolean();
             if (json.has("showChargePercent")) showChargePercent = json.get("showChargePercent").getAsBoolean();
             if (json.has("barStyle")) barStyle = json.get("barStyle").getAsInt();
             if (json.has("barColorIndex")) barColorIndex = json.get("barColorIndex").getAsInt();
@@ -279,7 +276,6 @@ public class GrabVillagerConfig {
             json.addProperty("badgeOffsetY", badgeOffsetY);
 
             json.addProperty("showChargeBar", showChargeBar);
-            json.addProperty("showTrajectoryPreview", showTrajectoryPreview);
             json.addProperty("showChargePercent", showChargePercent);
             json.addProperty("barStyle", barStyle);
             json.addProperty("barColorIndex", barColorIndex);
@@ -330,7 +326,7 @@ public class GrabVillagerConfig {
             boolean allowSoftBounce, boolean protectCarriedFromAggro, boolean dismountOnDisconnect,
             boolean protectZombieSunburn, boolean babyThrowCelebration,
             boolean showHudBadge, int badgeHealthMode, int badgePosition, int badgeOffsetX, int badgeOffsetY,
-            boolean showChargeBar, boolean showTrajectoryPreview, boolean showChargePercent,
+            boolean showChargeBar, boolean showChargePercent,
             int barStyle, int barColorIndex, int barAnchor, boolean barVertical,
             float barSize, int barOffsetX, int barOffsetY,
             boolean enableSounds, float soundVolume, boolean enableChargeDing,
@@ -346,11 +342,10 @@ public class GrabVillagerConfig {
                     GrabVillagerConfig.protectZombieSunburn, GrabVillagerConfig.babyThrowCelebration,
                     GrabVillagerConfig.showHudBadge, GrabVillagerConfig.badgeHealthMode,
                     GrabVillagerConfig.badgePosition, GrabVillagerConfig.badgeOffsetX, GrabVillagerConfig.badgeOffsetY,
-                    GrabVillagerConfig.showChargeBar, GrabVillagerConfig.showTrajectoryPreview,
-                    GrabVillagerConfig.showChargePercent, GrabVillagerConfig.barStyle,
-                    GrabVillagerConfig.barColorIndex, GrabVillagerConfig.barAnchor,
-                    GrabVillagerConfig.barVertical, GrabVillagerConfig.barSize,
-                    GrabVillagerConfig.barOffsetX, GrabVillagerConfig.barOffsetY,
+                    GrabVillagerConfig.showChargeBar, GrabVillagerConfig.showChargePercent,
+                    GrabVillagerConfig.barStyle, GrabVillagerConfig.barColorIndex,
+                    GrabVillagerConfig.barAnchor, GrabVillagerConfig.barVertical,
+                    GrabVillagerConfig.barSize, GrabVillagerConfig.barOffsetX, GrabVillagerConfig.barOffsetY,
                     GrabVillagerConfig.enableSounds, GrabVillagerConfig.soundVolume,
                     GrabVillagerConfig.enableChargeDing, GrabVillagerConfig.enableThrowWhoosh,
                     GrabVillagerConfig.enableMobVoices
@@ -382,7 +377,6 @@ public class GrabVillagerConfig {
             GrabVillagerConfig.badgeOffsetX = this.badgeOffsetX;
             GrabVillagerConfig.badgeOffsetY = this.badgeOffsetY;
             GrabVillagerConfig.showChargeBar = this.showChargeBar;
-            GrabVillagerConfig.showTrajectoryPreview = this.showTrajectoryPreview;
             GrabVillagerConfig.showChargePercent = this.showChargePercent;
             GrabVillagerConfig.barStyle = this.barStyle;
             GrabVillagerConfig.barColorIndex = this.barColorIndex;

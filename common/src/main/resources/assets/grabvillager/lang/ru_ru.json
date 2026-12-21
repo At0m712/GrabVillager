@@ -62,8 +62,6 @@
   "text.grabvillager.config.showChargeBar.tooltip": "Показывает шкалу силы при зарядке броска.",
   "text.grabvillager.config.showChargePercent": "Показ %",
   "text.grabvillager.config.showChargePercent.tooltip": "Показывает проценты (или MAX!) рядом со шкалой.",
-  "text.grabvillager.config.showTrajectoryPreview": "Траектория",
-  "text.grabvillager.config.showTrajectoryPreview.tooltip": "Отображает пунктирную дугу полёта при зарядке.",
   "text.grabvillager.config.barStyle": "Стиль",
   "text.grabvillager.config.barStyle.tooltip": "Классика, Сегменты, Капсула, Минимум или Кольцо.",
   "text.grabvillager.config.barColorIndex": "Цвет",
