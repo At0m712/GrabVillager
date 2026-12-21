@@ -62,7 +62,17 @@ public class GrabVillagerClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(ConfigSyncPayload.PACKET_ID, (payload, context) ->
                 context.client().execute(() -> {
                     if (!context.client().isLocalServer()) {
-                        GrabVillagerConfig.applyServerSync(payload.allowTools(), payload.throwMultiplier());
+                        GrabVillagerConfig.applyServerSync(
+                                payload.throwMultiplier(),
+                                payload.allowTools(),
+                                payload.enableThrowing(),
+                                payload.requireSneakToGrab(),
+                                payload.allowVehiclePlacement(),
+                                payload.allowCatchMechanic(),
+                                payload.allowSoftBounce(),
+                                payload.protectCarriedFromAggro(),
+                                payload.dismountOnDisconnect()
+                        );
                     }
                 })
         );
@@ -89,7 +99,7 @@ public class GrabVillagerClient implements ClientModInitializer {
             }
         });
 
-        // Register charge gauge HUD overlay
+        // Register HUD badge & charge gauge overlay
         HudElementRegistry.addLast(
                 Identifier.fromNamespaceAndPath(GrabVillager.MOD_ID, "overlay"),
                 (guiGraphics, deltaTracker) -> GrabVillagerOverlay.render(guiGraphics)
@@ -101,7 +111,7 @@ public class GrabVillagerClient implements ClientModInitializer {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
                 dispatcher.register(ClientCommands.literal("grabvillager")
                         .executes(context -> {
-                            context.getSource().sendFeedback(Component.literal("§aOpening Grab Villager configuration..."));
+                            context.getSource().sendFeedback(Component.translatable("text.grabvillager.command.opening"));
                             screenOpenDelay = 2;
                             return 1;
                         }))

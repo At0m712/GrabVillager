@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(AvatarRenderer.class)
 public class AvatarRendererMixin {
 
-    // Extract carrying, synced charge, and throw animation state for all players
+    // Extract carrying, smoothed charge, and interpolated throw animation progress for all players
     @Inject(method = "extractRenderState(Lnet/minecraft/world/entity/Avatar;Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;F)V", at = @At("TAIL"))
     private void grabvillager$onExtractAvatarRenderState(Avatar entity, AvatarRenderState state, float partialTick, CallbackInfo ci) {
         if (!(state instanceof IGrabVillagerState customState)) {
@@ -27,7 +27,11 @@ public class AvatarRendererMixin {
 
         customState.grabvillager$setCarrying(isCarrying);
         customState.grabvillager$setLocal(isLocal);
-        customState.grabvillager$setChargeProgress(isCarrying ? GrabManager.getChargeProgress(entity.getUUID()) : 0.0f);
-        customState.grabvillager$setThrowTicks(ClientChargeHandler.getThrowAnimTicks(entity.getUUID()));
+        customState.grabvillager$setChargeProgress(
+                isCarrying ? ClientChargeHandler.getInterpolatedCharge(entity.getUUID(), partialTick) : 0.0f
+        );
+        customState.grabvillager$setThrowProgress(
+                ClientChargeHandler.getInterpolatedThrowProgress(entity.getUUID(), partialTick)
+        );
     }
 }
