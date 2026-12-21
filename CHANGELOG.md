@@ -1,17 +1,28 @@
 # Changelog
 
-## 2.1.0 — Local Test Build (Not Published)
-- **6 Languages**: Added Spanish (`es_es`), Russian (`ru_ru`), Simplified Chinese (`zh_cn`), and Brazilian Portuguese (`pt_br`) alongside English (`en_us`) and French (`fr_fr`).
-- **Fixed & Upgraded Villager HUD Badge**:
-  - Health (heart icon + `HP/MaxHP` + bottom mini HP bar) is now **always shown by default** (configurable: *Always* / *Injured* / *Off*).
-  - Fixed rendering bounds with `guiGraphics.guiWidth()`/`guiHeight()`, `hideGui` check, and automatic shift above the hotbar so badge and throw gauge never overlap.
-  - Added 4 badge anchors (*Hotbar*, *Top Center*, *Top Left*, *Top Right*) plus X/Y offsets and a Reset Badge button.
-- **Upgraded Throw Charge Gauge**:
-  - **5 styles**: *Classic* (beveled with ticks), *Segmented* (10 blocks), *Pill* (chamfered rounded capsule), *Minimal* (slim modern line), and *Ring* (16-segment radial crosshair ring).
+## 2.0.0 — HUD Overhaul, Multi-Language & SMP Config Update
+
+### Highlights
+- **6 Languages Supported**: English (`en_us`), French (`fr_fr`), Spanish (`es_es`), Russian (`ru_ru`), Simplified Chinese (`zh_cn`), and Brazilian Portuguese (`pt_br`).
+- **Upgraded Carried Villager HUD Badge**:
+  - Displays a framed **pixel-art entity portrait icon** (Villagers with profession hat colors, Baby Villagers, Zombie Villagers, Wandering Traders, and Llamas).
+  - Shows profession, trading tier, and **health (heart icon + `HP/MaxHP` + bottom mini HP bar)** — always visible by default (*Always* / *Injured* / *Off*).
+  - Smart placement above hearts/armor in Survival and above the hotbar in Creative, with 4 anchors (*Hotbar*, *Top Center*, *Top Left*, *Top Right*) and X/Y offsets.
+- **Customizable Throw Charge Gauge**:
+  - **5 styles**: *Classic*, *Segmented*, *Pill*, *Minimal*, and *Ring* (12 crisp round dots with specular highlight).
   - **8 color themes**: *Vanilla*, *Ocean*, *Lava*, *Ender*, *Emerald*, *Sunset*, *Frost*, and animated *Rainbow*.
-  - **6 screen anchors**: *Hotbar*, *Crosshair*, *Top Center*, *Left Side*, *Right Side*, *Bottom Right*.
-  - Expanded scale range (`0.5×` – `2.0×`) and optional `%` / `MAX!` indicator.
-- **Redesigned Scrollable Settings Menu**:
-  - Framed dark glass panel with header status pill (*SMP Locked* / *Local Config*), colored active tab underline, scissored section headers, mouse-wheel scrolling, and scrollbar.
-  - Added new options: `chargeTimeTicks` (0.5s – 3.0s), `protectZombieSunburn`, `babyThrowCelebration`, and `enableMobVoices` (total 32 options: 12 server-synced gameplay + 15 HUD/visual + 5 audio).
-  - 4-button footer: *Reset Tab*, *Reset All*, *Cancel*, and *Save* (with `*` unsaved-changes indicator).
+  - **6 screen anchors**, vertical/horizontal mode, scale (`0.5×` – `2.0×`), optional `%` / `MAX!` label, and non-overlapping hotbar placement.
+- **Redesigned Scrollable Configuration Screen** (`/grabvillager` or Mod Menu / Mod List):
+  - 3 clean tabs (**Gameplay**, **HUD**, **Audio**) with 31 options (12 server-synced SMP rules, 14 HUD/visual settings, 5 audio settings).
+  - Live HUD preview card, SMP lock indicator, scrolling viewport, and *Reset Tab* / *Reset All* / *Cancel* / *Save* controls.
+- **Gameplay & Audio Polish**:
+  - `allowTools` now enabled by default so you can keep using tools/items while carrying a villager.
+  - Removed particle trajectory preview for a cleaner, vanilla-friendly visual experience.
+  - Configurable throw charge duration (`0.5s` – `3.0s`), zombie villager sunburn protection, baby throw celebration toggle, and individual sound controls with volume slider & test button.
+  - Automatic server-to-client config sync on multiplayer (SMP) servers with clean restore on disconnect.
+
+### Bug Fixes
+- Fixed `EntityMixin` startup crash on Minecraft 1.21.1 and 1.20.1 (`EntityType.canSerialize()` redirect targeting a 1.21.2+ call).
+- Fixed `PlayerModelMixin` targeting and outer sleeve layer synchronization on 1.21.1.
+- Hardened passenger mounting checks (`player.isAlive() && player.getPassengers().isEmpty()`) across versions.
+- Fixed HUD badge & charge gauge placement overlapping hearts/armor bars or clipping off-screen.
